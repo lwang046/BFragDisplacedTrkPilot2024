@@ -93,6 +93,7 @@ private:
   const bool useESMagneticField_;
   const bool enableFastCirclePreFilter_;
   const bool saveZeroCandidateZEvents_;
+  const double minV0LxySigNtuple_;
   const std::vector<std::string> hltPatterns_;
   const std::vector<std::string> metFilterNames_;
   const std::string upartBTagName_;
@@ -179,6 +180,7 @@ DisplacedK0sBJetAnalyzer::DisplacedK0sBJetAnalyzer(const edm::ParameterSet& iCon
       useESMagneticField_(iConfig.getParameter<bool>("useESMagneticField")),
       enableFastCirclePreFilter_(iConfig.getParameter<bool>("enableFastCirclePreFilter")),
       saveZeroCandidateZEvents_(iConfig.getParameter<bool>("saveZeroCandidateZEvents")),
+      minV0LxySigNtuple_(iConfig.getParameter<double>("minV0LxySigNtuple")),
       hltPatterns_(iConfig.getParameter<std::vector<std::string>>("hltPatterns")),
       metFilterNames_(iConfig.getParameter<std::vector<std::string>>("metFilters")),
       upartBTagName_(iConfig.getParameter<std::string>("upartBTagName")),
@@ -840,6 +842,7 @@ void DisplacedK0sBJetAnalyzer::analyze(const edm::Event& iEvent, const edm::Even
       const double cosPV = (rvecPV(0) * pTot.x() + rvecPV(1) * pTot.y()) /
                            std::max(1e-9, r2d_pv * static_cast<double>(pTot.perp()));
       if (cosPV < 0.990) continue;
+      if (minV0LxySigNtuple_ > 0.0 && (r2d_err <= 0.0 || (r2d_pv / r2d_err) < minV0LxySigNtuple_)) continue;
 
       if (v0Type == 1 && dKs < 0.018 && chi2ndof < 5.0 && cosPV > 0.998) {
         hFastFilterAudit_->Fill(0.5, 1.0);
@@ -1004,6 +1007,7 @@ void DisplacedK0sBJetAnalyzer::fillDescriptions(edm::ConfigurationDescriptions& 
   desc.add<bool>("useESMagneticField", true);
   desc.add<bool>("enableFastCirclePreFilter", false);
   desc.add<bool>("saveZeroCandidateZEvents", true);
+  desc.add<double>("minV0LxySigNtuple", 0.0);
   desc.add<std::vector<std::string>>("hltPatterns", {"HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v", "HLT_IsoMu24_v"});
   desc.add<std::vector<std::string>>("metFilters", {
       "Flag_goodVertices", "Flag_globalSuperTightHalo2016Filter",

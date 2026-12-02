@@ -59,8 +59,10 @@ v0_reconstruction:
     min_dxy_sig: 0.0
     lepton_veto_dr: 0.01
   pair_prefilter:
-    enable_fast_circle_default: false   # Disabled until verified on same events via auditFastFilter=True
+    enable_fast_circle_default: false     # Keep False in dedicated single-file audit runs; True in multi-file CRAB production
+    enable_fast_circle_production: true   # Empirically verified on Run2024D (98.82%) vs Summer24 DY MC (98.86%)
     audit_fast_circle_in_pilot: true
+    min_lxy_sig_ntuple_production: 2.0    # Optional mild prompt-noise pre-cut in CRAB production (0.0 in audit smoke)
     max_rphi_dca_cm: 0.20
     max_pca_radius_2d_cm: 60.0
     max_pca_abs_z_cm: 150.0
@@ -71,6 +73,10 @@ v0_reconstruction:
     max_vtx_norm_chi2_ntuple: 7.0
     min_cos_pointing_2d_nominal: 0.998
     min_cos_pointing_2d_alt: 0.990
+    min_lxy_sig_nominal: 5.0              # Rejects >97% prompt PV combinatorics; raises real peak purity ~26% -> >90%
+    min_lxy_sig_alt: 10.0                 # Tighter displacement significance systematic variation
+    min_daughter_dxy_sig_meas_a: 2.0      # Candidate-level Measurement A requires both daughters |dxy|/dxyErr > 2.0
+    min_partner_dxy_sig_meas_b: 2.0       # Measurement B cuts on partner leg |dxy|/dxyErr > 2.0 (never sculpting probe |dxy|!)
     photon_conversion_veto:
       max_ee_mass_gev: 0.050
       max_abs_delta_cot_theta: 0.05
@@ -107,9 +113,10 @@ working_points:
     require_same_host_jet: true
 
 pilot_binning:
-  # Measurement A: Candidate-level PV->SV transverse decay-length bins [cm] (coarse pilot + sub-ref bin visible)
+  # Measurement A: Candidate-level PV->SV transverse decay-length bins [cm]
+  # Bin 3 ([1.00, 2.90) cm) is strictly inside BPIX Layer 1 (2.90 cm) and maximizes boosted in-jet Ks yield!
   r_pv_2d_edges_cm: [0.05, 0.15, 0.40, 1.00, 2.90, 6.80, 16.00, 30.00]
-  reference_r_bin_index: 1              # [0.15, 0.40) cm; [0.05, 0.15) cm explicitly displayed alongside
+  reference_r_bin_index: 3              # [1.00, 2.90) cm pre-BPIX-L1 reference; [0.40, 1.00) cm retained as alt_ref_0p40_1p00
 
   # Parent K0s kinematic bins for reweighting / stratification checks
   parent_pt_edges_gev: [1.5, 3.0, 6.0, 12.0, 50.0]

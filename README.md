@@ -1,16 +1,16 @@
-# CMS Run 3 (2024) Displaced-Pion Bounded Pilot Framework (`CMSSW_15_0_6`, v7)
+# CMS Run 3 (2024) Displaced-Pion Bounded Pilot Framework (`CMSSW_15_0_6`, v8)
 
 Standalone bounded-pilot framework for 2024 CMS displaced-pion tracking diagnostics supporting downstream $b$-jet fragmentation studies (`cms-latvia/long-ex-top-mass` MR !44, commit `67211db0cf`).
 
 ## Repository Layout
 
-- `cmssw_ntuplizer/` — `CMSSW_15_0_6` MiniAODv6 EDAnalyzer (`DisplacedK0sBJetAnalyzer.cc`), compiled C++17/20 helpers (`AnalyzerHelpers.h`, `FastCircleFilter.h`), `BuildFile.xml`, `run2024_ntuplizer_cfg.py`, and bounded CRAB3 config generator (`submit_crab_2024.py`).
-- `configs/` — 2024 dataset/trigger definitions (`samples_2024.yaml`), analysis binning/gates (`binning_and_cuts.yaml`), systematics/injection settings (`systematics.yaml`), and SHA256-verified 42,591-track signal summary (`target_tracks_verified_summary.json`).
+- `cmssw_ntuplizer/` — `CMSSW_15_0_6` MiniAODv6 EDAnalyzer (`DisplacedK0sBJetAnalyzer.cc`), compiled C++17/20 helpers (`AnalyzerHelpers.h`, `FastCircleFilter.h`), `BuildFile.xml`, `run2024_ntuplizer_cfg.py` (auto `RECO` for 2024 data / `PAT` for Summer24 MC), and CRAB3 config generator (`submit_crab_2024.py` with smoke-verified `FastCirclePreFilter`).
+- `configs/` — Verified 2024D + Summer24 MiniAODv6 dataset/trigger definitions & CAT pileup weights (`samples_2024.yaml`), displacement significance cuts & `[1.00, 2.90) cm` reference binning (`binning_and_cuts.yaml`), systematics/injection settings (`systematics.yaml`), and SHA256-verified 42,591-track signal summary (`target_tracks_verified_summary.json`).
 - `scripts/` — Stage-0 3-LFN FWLite preflight (`preflight_stage0_lfns.py`), real-pilot & synthetic validation CLI (`run_2024_pipeline.py`), and committed 1,000-toy estimator benchmark driver (`run_v7_toy_benchmarks.py`).
-- `src/` — Core analysis library: ROOT I/O & per-shard audit validation (`preprocess/`), cluster-robust smooth-max IRLS mass fitter (`fitting/`), Measurements A & B estimators (`unfolding/`), whole-event cluster bootstrap & MC injection/coverage suite (`efficiency_and_validation/`), CMS plotting (`plotting/`), and CSV/JSON exporter (`export/`).
-- `tests/` — Standalone C++ tests (`test_fast_circle_filter.cpp`, `test_jet_and_cov_helpers.cpp`), committed CSV fixture (`fixtures/target_tracks_fixture.csv`), and Python v7 regression suite (`test_pipeline_and_math.py`, 11/11 passing).
-- `.work/tracking/pilot_commands_and_manifest.md` — Reproducible local and gated `lxplus9` execution manifest.
-- `outputs/tracking/` — Line-verified v7 decision memo (`decision_memo_and_dispositions.md`), synthetic validation tables/plots/benchmarks (`synthetic_validation/`), and self-contained review bundle (`gpt_astra_v7_status_and_code_bundle.md`).
+- `src/` — Core analysis library: ROOT I/O & per-shard audit validation (`preprocess/`), cluster-robust smooth-max IRLS mass fitter (`fitting/`), non-sculpting `Lxy/sigma` + partner-`|dxy|/sigma` Measurements A & B estimators (`unfolding/`), whole-event cluster bootstrap & MC injection/coverage suite (`efficiency_and_validation/`), CMS plotting (`plotting/`), and CSV/JSON exporter (`export/`).
+- `tests/` — Standalone C++ tests (`test_fast_circle_filter.cpp`, `test_jet_and_cov_helpers.cpp`), committed CSV fixture (`fixtures/target_tracks_fixture.csv`), and Python v8 regression suite (`test_pipeline_and_math.py`, 12/12 passing).
+- `.work/tracking/pilot_commands_and_manifest.md` — Reproducible local, `lxplus9`, and CRAB3 execution manifest.
+- `outputs/tracking/` — Line-verified v8 decision memo (`decision_memo_and_dispositions.md`), real `lxplus930` smoke reports (`real_pilot_smoke/`), and synthetic validation tables/plots/benchmarks (`synthetic_validation/`).
 
 ## Quick Start
 

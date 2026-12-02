@@ -168,11 +168,15 @@ class PilotGrid:
     min_fitted_sig: float
     min_fail_raw: int
     max_rel_err: float
+    min_lxy_sig: float = 5.0
+    min_daughter_dxy_sig_meas_a: float = 2.0
+    min_partner_dxy_sig_meas_b: float = 2.0
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> "PilotGrid":
         pb = cfg["pilot_binning"]
         vg = cfg["validity_gates"]
+        kv = cfg.get("v0_reconstruction", {}).get("kalman_vertex", {})
         return cls(
             r_pv_edges=np.asarray(pb["r_pv_2d_edges_cm"], dtype=np.float64),
             ref_r_bin=int(pb["reference_r_bin_index"]),
@@ -187,6 +191,9 @@ class PilotGrid:
             min_fitted_sig=float(vg["min_fitted_signal_per_bin"]),
             min_fail_raw=int(vg["min_fail_candidates_for_retention"]),
             max_rel_err=float(vg["max_rel_stat_error_supported"]),
+            min_lxy_sig=float(kv.get("min_lxy_sig_nominal", 5.0)),
+            min_daughter_dxy_sig_meas_a=float(kv.get("min_daughter_dxy_sig_meas_a", 2.0)),
+            min_partner_dxy_sig_meas_b=float(kv.get("min_partner_dxy_sig_meas_b", 2.0)),
         )
 
     @staticmethod

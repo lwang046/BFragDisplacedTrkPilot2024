@@ -260,9 +260,15 @@ def _extract_root_provenance(uri: str) -> tuple[str | None, list[str] | None]:
                 for row in meta:
                     try:
                         for ph in row.ProcessHistory:
-                            pname = str(ph.processName())
-                            if pname and pname not in procs:
-                                procs.append(pname)
+                            if hasattr(ph, "processName"):
+                                pname = str(ph.processName())
+                                if pname and pname not in procs:
+                                    procs.append(pname)
+                            elif hasattr(ph, "second"):
+                                for pconf in ph.second:
+                                    pname = str(pconf.processName())
+                                    if pname and pname not in procs:
+                                        procs.append(pname)
                     except Exception:
                         break
                     break
@@ -332,8 +338,8 @@ def main() -> None:
     ap.add_argument("--muon1-dataset", default="")
     ap.add_argument("--dy-mc-dataset", default="")
     ap.add_argument("--golden-json", required=True)
-    ap.add_argument("--met-process", default="PAT")
-    ap.add_argument("--met-process-mc", default="", help="Optional distinct MET process override for MC")
+    ap.add_argument("--met-process", default="RECO", help="Data MET-filter TriggerResults process (RECO for 2024 data)")
+    ap.add_argument("--met-process-mc", default="PAT", help="MC MET-filter TriggerResults process (PAT for Summer24 MC)")
     ap.add_argument("--max-events", type=int, default=200)
     ap.add_argument("--max-jet-scan-events", type=int, default=2000)
     ap.add_argument("--min-eligible-jets", type=int, default=1)

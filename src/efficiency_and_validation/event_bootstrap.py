@@ -210,10 +210,14 @@ def bootstrap_pilot_measurements(
     probes_d0 = build_daughter_probes(
         data_sample, w_data, require_partner_pass=require_partner_pass,
         deduplicate_shared_tracks=deduplicate_shared_tracks,
+        min_lxy_sig=grid.min_lxy_sig,
+        min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
     )
     probes_m0 = build_daughter_probes(
         mc_sample, w_mc, require_partner_pass=require_partner_pass,
         deduplicate_shared_tracks=deduplicate_shared_tracks,
+        min_lxy_sig=grid.min_lxy_sig,
+        min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
     )
     central_b: dict[str, list[RetentionBinRecord]] = {
         ax: evaluate_measurement_b_1d(
@@ -275,10 +279,14 @@ def bootstrap_pilot_measurements(
         pd_r = build_daughter_probes(
             ds_r, wd_r, require_partner_pass=require_partner_pass,
             deduplicate_shared_tracks=deduplicate_shared_tracks,
+            min_lxy_sig=grid.min_lxy_sig,
+            min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
         )
         pm_r = build_daughter_probes(
             ms_r, wm_r, require_partner_pass=require_partner_pass,
             deduplicate_shared_tracks=deduplicate_shared_tracks,
+            min_lxy_sig=grid.min_lxy_sig,
+            min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
         )
         for ax, edges in axes_specs.items():
             rec_b = evaluate_measurement_b_1d(

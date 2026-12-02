@@ -67,8 +67,8 @@ def _eval_inclusive_observables(sample: PilotSampleData, ev_w: np.ndarray, dr_cu
     r_v0 = sample.candidates["v0_r2d_pv"][cmask]
     dr_p = sample.candidates["d1_drPartner"][cmask]
 
-    in_ref = (r_v0 >= 0.15) & (r_v0 < 0.40)
-    in_hir = (r_v0 >= 1.00) & (r_v0 < 30.0)
+    in_ref = (r_v0 >= 0.40) & (r_v0 < 2.90)
+    in_hir = (r_v0 >= 2.90) & (r_v0 < 30.0)
     f_ref = fit_k0s_mass_spectrum(m_v0[in_ref], c_wt[in_ref])
     f_hir = fit_k0s_mass_spectrum(m_v0[in_hir], c_wt[in_hir])
     r_hir_over_ref = (f_hir.n_sig / f_ref.n_sig) if (f_ref.converged and f_hir.converged and f_ref.n_sig > 0) else np.nan
@@ -138,8 +138,8 @@ def _eval_realized_core_observables(sample: PilotSampleData, ev_w: np.ndarray, d
     dr_p = sample.candidates["d1_drPartner"][cmask]
     in_c_v = np.abs(m_v0 - 0.497611) < 0.015
 
-    w_ref = float(np.sum(c_wt[in_c_v & (r_v0 >= 0.15) & (r_v0 < 0.40)]))
-    w_hir = float(np.sum(c_wt[in_c_v & (r_v0 >= 1.00) & (r_v0 < 30.0)]))
+    w_ref = float(np.sum(c_wt[in_c_v & (r_v0 >= 0.40) & (r_v0 < 2.90)]))
+    w_hir = float(np.sum(c_wt[in_c_v & (r_v0 >= 2.90) & (r_v0 < 30.0)]))
     hir_core = (w_hir / w_ref) if w_ref > 0 else np.nan
 
     w_clo = float(np.sum(c_wt[in_c_v & (dr_p < dr_cut)]))
@@ -188,7 +188,7 @@ def run_heldout_mc_injection_suite(
     n_cand = len(mc_sample.candidates["event_idx"])
     spec_defs = [
         ("1_host_jet_retention_drop", f"Physical-track PF link thinning: drop {100.0 * retention_drop:.1f}%", "f_b", 1.0 - retention_drop),
-        ("2_vertex_only_radial_drop", f"Post-reco candidate thinning: drop {100.0 * vertex_drop_high_r:.1f}% at r_PV >= 1.0 cm", "hir_over_ref", 1.0 - vertex_drop_high_r),
+        ("2_vertex_only_radial_drop", f"Post-reco candidate thinning: drop {100.0 * vertex_drop_high_r:.1f}% at r_PV >= 2.90 cm (beyond BPIX L1)", "hir_over_ref", 1.0 - vertex_drop_high_r),
         ("3_correlated_close_pair_drop", f"Post-reco close-pair thinning: drop {100.0 * close_pair_joint_drop:.1f}% at dR(pi+,pi-) < 0.15", "close_over_iso", 1.0 - close_pair_joint_drop),
     ]
     if n_ev < 20 or n_cand < 20 or n_bootstrap <= 0:
@@ -222,7 +222,7 @@ def run_heldout_mc_injection_suite(
 
     n_ch = len(heldout_nom.candidates["event_idx"])
     s_vtx = _clone_sample(heldout_nom)
-    keep_vtx = ~((s_vtx.candidates["v0_r2d_pv"] >= 1.0) & (rng.random(n_ch) < vertex_drop_high_r))
+    keep_vtx = ~((s_vtx.candidates["v0_r2d_pv"] >= 2.90) & (rng.random(n_ch) < vertex_drop_high_r))
     s_vtx.candidates = {k: v[keep_vtx] for k, v in s_vtx.candidates.items()}
 
     s_cp = _clone_sample(heldout_nom)

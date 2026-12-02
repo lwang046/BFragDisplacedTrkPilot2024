@@ -17,8 +17,9 @@ options = VarParsing("analysis")
 options.maxEvents = 10000
 options.register("isMC", False, VarParsing.multiplicity.singleton, VarParsing.varType.bool, "Run on MINIAODSIM")
 options.register("useESMagneticField", True, VarParsing.multiplicity.singleton, VarParsing.varType.bool, "Use ES MagField + TTBuilder")
-options.register("enableFastCirclePreFilter", False, VarParsing.multiplicity.singleton, VarParsing.varType.bool, "Apply FastCircle pre-cut (keep False during audit)")
-options.register("metProcess", "PAT", VarParsing.multiplicity.singleton, VarParsing.varType.string, "TriggerResults process for MET filters (PAT for 2024CDEReprocessing/MC, RECO for PromptReco)")
+options.register("enableFastCirclePreFilter", False, VarParsing.multiplicity.singleton, VarParsing.varType.bool, "Apply FastCircle pre-cut (False in single-file audit, True in CRAB production)")
+options.register("minV0LxySigNtuple", 0.0, VarParsing.multiplicity.singleton, VarParsing.varType.float, "Optional ntuple-level V0 Lxy/sigma pre-cut (0.0 in audit, 2.0 in CRAB production)")
+options.register("metProcess", "", VarParsing.multiplicity.singleton, VarParsing.varType.string, "TriggerResults process for MET filters (auto-defaults to RECO for 2024 data, PAT for Summer24 MC)")
 options.register("lumiJson", "", VarParsing.multiplicity.singleton, VarParsing.varType.string, "Certified Golden JSON lumisection mask for data")
 options.register("outFile", "", VarParsing.multiplicity.singleton, VarParsing.varType.string, "Exact untagged output ROOT filename")
 options.register("crabMode", False, VarParsing.multiplicity.singleton, VarParsing.varType.bool, "Allow empty inputFiles during CRAB3 PSet validation")
@@ -31,8 +32,13 @@ if (not options.inputFiles) and (not options.crabMode):
         "Explicit inputFiles=<LFN_or_file_URI> is required for direct cmsRun execution. "
         "Verify the target Run2024D MINIAOD / Summer24 MiniAODv6 LFN via dasgoclient and edmProvDump first."
     )
-if not str(options.metProcess).strip():
-    raise ValueError("metProcess must be a non-empty process name (e.g. PAT or RECO).")
+explicit_empty_met = any(
+    raw_arg.startswith("metProcess=") and not raw_arg.split("=", 1)[1].strip()
+    for raw_arg in sys.argv[1:]
+)
+if explicit_empty_met:
+    raise ValueError("metProcess must be a non-empty process name (e.g. RECO for 2024 data or PAT for Summer24 MC).")
+resolved_met_process = str(options.metProcess).strip() or ("PAT" if options.isMC else "RECO")
 if int(options.maxEvents) <= 0 and (not options.allowUnboundedEvents):
     raise ValueError("Bounded pilot requires maxEvents > 0 (pass allowUnboundedEvents=True only for full runs).")
 
@@ -91,6 +97,7 @@ process.ntuplizer = cms.EDAnalyzer(
     useESMagneticField=cms.bool(options.useESMagneticField),
     enableFastCirclePreFilter=cms.bool(options.enableFastCirclePreFilter),
     saveZeroCandidateZEvents=cms.bool(True),
+    minV0LxySigNtuple=cms.double(options.minV0LxySigNtuple),
     hltPatterns=cms.vstring("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v", "HLT_IsoMu24_v"),
     metFilters=cms.vstring(
         "Flag_goodVertices",
@@ -105,7 +112,7 @@ process.ntuplizer = cms.EDAnalyzer(
     upartVetoWP=cms.double(0.1272),
     deepJetLooseWP=cms.double(0.0494),
     hltResults=cms.InputTag("TriggerResults", "", "HLT"),
-    metFilterResults=cms.InputTag("TriggerResults", "", options.metProcess),
+    metFilterResults=cms.InputTag("TriggerResults", "", resolved_met_process),
     beamSpot=cms.InputTag("offlineBeamSpot"),
     vertices=cms.InputTag("offlineSlimmedPrimaryVertices"),
     muons=cms.InputTag("slimmedMuons"),

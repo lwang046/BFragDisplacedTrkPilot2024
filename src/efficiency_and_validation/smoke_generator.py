@@ -151,27 +151,36 @@ def _simulate_sample(
         "mu1Pt": mu1_pt, "mu1Eta": mu1_eta, "mu2Pt": mu2_pt, "mu2Eta": mu2_eta,
     }
 
-    lam_c = np.where(n_jets > 0, 0.54 * n_jets, 0.06)
+    lam_c = np.where(n_jets > 0, 0.72 * n_jets, 0.08)
     mult = rng.poisson(lam_c)
     eidx = np.repeat(np.arange(n_selected_z, dtype=np.int64), mult)
     n_c = len(eidx)
 
     kind_u = rng.random(n_c)
-    is_sig = kind_u < 0.80
+    is_sig = kind_u < 0.72
     is_lam = kind_u >= 0.96
+    is_prompt_bkg = (~is_sig) & (~is_lam) & (rng.random(n_c) < 0.55)
 
     v0_pt = np.clip(rng.lognormal(mean=1.25, sigma=0.55, size=n_c), 1.5, 45.0).astype(np.float32)
     v0_eta = rng.uniform(-1.95, 1.95, size=n_c).astype(np.float32)
     v0_phi = rng.uniform(-np.pi, np.pi, size=n_c).astype(np.float32)
 
+    # Realistic boosted Ks lab transverse decay length ctau * (pT / mKs), tempered only by outer-tracker acceptance (~14 cm),
+    # plus a genuine prompt PV combinatoric background component (`is_prompt_bkg`) as seen in real 2024 MiniAOD!
     ctau_2d = 2.6844 * (v0_pt / 0.497611)
-    reco_scale = np.clip(ctau_2d / (1.0 + 0.28 * ctau_2d), 0.35, 3.6)
-    r2d_pv = np.clip(rng.exponential(scale=reco_scale), 0.055, 29.5).astype(np.float32)
+    sig_reco_scale = (ctau_2d * 14.0) / (ctau_2d + 14.0)
+    r_sig_draw = np.clip(rng.exponential(scale=sig_reco_scale), 0.055, 29.5)
+    r_bkg_draw = np.where(
+        is_prompt_bkg,
+        np.clip(rng.exponential(scale=0.14, size=n_c), 0.030, 1.20),
+        np.clip(rng.exponential(scale=6.50, size=n_c), 0.055, 29.5),
+    )
+    r2d_pv = np.where(is_sig | is_lam, r_sig_draw, r_bkg_draw).astype(np.float32)
 
     if radial_data_slope != 0.0:
-        keep_r = (~is_sig) | (rng.random(n_c) < np.exp(radial_data_slope * np.maximum(r2d_pv - 0.275, 0.0)))
+        keep_r = (~is_sig) | (rng.random(n_c) < np.exp(radial_data_slope * np.maximum(r2d_pv - 1.95, 0.0)))
         eidx = eidx[keep_r]
-        is_sig, is_lam = is_sig[keep_r], is_lam[keep_r]
+        is_sig, is_lam, is_prompt_bkg = is_sig[keep_r], is_lam[keep_r], is_prompt_bkg[keep_r]
         v0_pt, v0_eta, v0_phi, r2d_pv = v0_pt[keep_r], v0_eta[keep_r], v0_phi[keep_r], r2d_pv[keep_r]
         n_c = len(eidx)
 
@@ -202,10 +211,20 @@ def _simulate_sample(
     d1_phi = ((v0_phi + 0.5 * dr_partner * np.sin(ang) + np.pi) % (2.0 * np.pi) - np.pi).astype(np.float32)
     d2_phi = ((v0_phi - 0.5 * dr_partner * np.sin(ang) + np.pi) % (2.0 * np.pi) - np.pi).astype(np.float32)
 
-    d1_dxy = (rng.choice([-1.0, 1.0], size=n_c) * np.clip(r2d_pv * rng.beta(1.3, 8.5, size=n_c), 0.001, 0.95)).astype(np.float32)
-    d2_dxy = (-np.sign(d1_dxy) * np.clip(r2d_pv * rng.beta(1.3, 8.5, size=n_c), 0.001, 0.95)).astype(np.float32)
     d1_dxy_e = np.full(n_c, 0.0035, dtype=np.float32)
     d2_dxy_e = np.full(n_c, 0.0035, dtype=np.float32)
+    # Physical 2-body transverse impact parameters for displaced vertices vs prompt PV combinatorics:
+    # sum of transverse impact magnitudes ~ r_PV * (2 * pT* / pT_Ks), so when one leg points near PV, its partner is displaced!
+    sign1 = rng.choice([-1.0, 1.0], size=n_c)
+    total_open_dxy = np.clip(r2d_pv * (0.412 / np.maximum(v0_pt, 1.2)) * rng.uniform(0.65, 1.35, size=n_c), 0.016, 1.35)
+    frac_dxy1 = rng.beta(1.15, 1.85, size=n_c)
+    disp_d1 = sign1 * np.clip(total_open_dxy * frac_dxy1 + rng.normal(0.0, 0.0025, size=n_c), 0.0005, 0.95)
+    disp_d2 = -sign1 * np.clip(total_open_dxy * (1.0 - frac_dxy1) + rng.normal(0.0, 0.0025, size=n_c), 0.0085, 0.95)
+    swap_legs = rng.random(n_c) < 0.5
+    disp_a = np.where(swap_legs, disp_d2, disp_d1)
+    disp_b = np.where(swap_legs, disp_d1, disp_d2)
+    d1_dxy = np.where(is_prompt_bkg, rng.normal(0.0, 0.0038, size=n_c), disp_a).astype(np.float32)
+    d2_dxy = np.where(is_prompt_bkg, rng.normal(0.0, 0.0038, size=n_c), disp_b).astype(np.float32)
     d1_dz = rng.normal(0.0, 0.12, size=n_c).astype(np.float32)
     d2_dz = rng.normal(0.0, 0.12, size=n_c).astype(np.float32)
     d1_dz_e = np.full(n_c, 0.006, dtype=np.float32)

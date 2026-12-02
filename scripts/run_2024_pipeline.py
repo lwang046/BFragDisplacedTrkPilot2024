@@ -466,16 +466,46 @@ def main() -> None:
         "alt_ref_0p40_1p00": evaluate_measurement_a_radial(data_sample, mc_sample, w_mc, grid, ref_bin_idx=2),
     }
 
-    pd_nom = build_daughter_probes(data_sample, w_data, require_partner_pass=False, deduplicate_shared_tracks=True)
-    pm_nom = build_daughter_probes(mc_sample, w_mc, require_partner_pass=False, deduplicate_shared_tracks=True)
-    pd_tag = build_daughter_probes(data_sample, w_data, require_partner_pass=True, deduplicate_shared_tracks=True)
-    pm_tag = build_daughter_probes(mc_sample, w_mc, require_partner_pass=True, deduplicate_shared_tracks=True)
-    pd_nopix = build_daughter_probes(data_sample, w_data, exclude_affected_2024_pixel=True, deduplicate_shared_tracks=True)
-    pm_nopix = build_daughter_probes(mc_sample, w_mc, exclude_affected_2024_pixel=True, deduplicate_shared_tracks=True)
-    pd_unarb = build_daughter_probes(data_sample, w_data, deduplicate_shared_tracks=False)
-    pm_unarb = build_daughter_probes(mc_sample, w_mc, deduplicate_shared_tracks=False)
-    pd_pos = build_daughter_probes(data_sample, w_data, probe_leg_mode="pos_only", deduplicate_shared_tracks=True)
-    pm_pos = build_daughter_probes(mc_sample, w_mc, probe_leg_mode="pos_only", deduplicate_shared_tracks=True)
+    pd_nom = build_daughter_probes(
+        data_sample, w_data, require_partner_pass=False, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pm_nom = build_daughter_probes(
+        mc_sample, w_mc, require_partner_pass=False, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pd_tag = build_daughter_probes(
+        data_sample, w_data, require_partner_pass=True, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pm_tag = build_daughter_probes(
+        mc_sample, w_mc, require_partner_pass=True, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pd_nopix = build_daughter_probes(
+        data_sample, w_data, exclude_affected_2024_pixel=True, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pm_nopix = build_daughter_probes(
+        mc_sample, w_mc, exclude_affected_2024_pixel=True, deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pd_unarb = build_daughter_probes(
+        data_sample, w_data, deduplicate_shared_tracks=False,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pm_unarb = build_daughter_probes(
+        mc_sample, w_mc, deduplicate_shared_tracks=False,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pd_pos = build_daughter_probes(
+        data_sample, w_data, probe_leg_mode="pos_only", deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
+    pm_pos = build_daughter_probes(
+        mc_sample, w_mc, probe_leg_mode="pos_only", deduplicate_shared_tracks=True,
+        min_lxy_sig=grid.min_lxy_sig, min_partner_dxy_sig=grid.min_partner_dxy_sig_meas_b,
+    )
 
     ret_variations_dxy = {
         "partner_tagged": evaluate_measurement_b_1d(pd_tag, pm_tag, "abs_dxy", grid.daughter_dxy_edges, grid),

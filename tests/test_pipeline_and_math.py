@@ -47,7 +47,9 @@ from src.preprocess import (
 from src.unfolding import (
     audit_probe_momentum_migrations,
     build_daughter_probes,
+    evaluate_measurement_a_radial,
     evaluate_measurement_b_1d,
+    select_control_k0s_candidates,
 )
 from src.utils import PilotGrid, load_yaml_config
 
@@ -647,6 +649,79 @@ class TestRefactoredPilotSuiteV7(unittest.TestCase):
             self.assertGreaterEqual(l1, 1, msg=f"Invalid line {l1} in {rel_path}")
             self.assertLessEqual(l1, l2, msg=f"Reversed range {l1}-{l2} in {rel_path}")
             self.assertLessEqual(l2, n_lines, msg=f"Out-of-bounds line {l2} > {n_lines} in {rel_path}")
+
+    def test_v8_displacement_cuts_non_sculpting_ref_bin_and_crab_sync(self) -> None:
+        # 1. Reference bin shifted to [1.00, 2.90) cm (bin 3, pre-BPIX-Layer-1)
+        self.assertEqual(self.grid.ref_r_bin, 3)
+        self.assertAlmostEqual(float(self.grid.r_pv_edges[3]), 1.00)
+        self.assertAlmostEqual(float(self.grid.r_pv_edges[4]), 2.90)
+
+        merged = merge_and_deduplicate_streams([self.m0, self.m1])
+        ws = compute_mc_event_weights(self.dy_mc.events["genWeight"], gen_sumw=self.dy_mc.gen_sumw)
+        rad = evaluate_measurement_a_radial(merged, self.dy_mc, ws.weights, self.grid)
+        self.assertTrue(rad[3].valid)
+        self.assertEqual(rad[3].status, "reference_bin")
+        self.assertAlmostEqual(rad[3].double_ratio, 1.0)
+
+        # 2. Probe |dxy| non-sculpting check: a displaced Ks with probe |dxy| = 0.0004 cm (< 0.2 sigma)
+        #    MUST still be accepted when vertex Lxy/sigma >= 5.0 and partner |dxy|/sigma >= 2.0!
+        s_one = filter_pilot_sample_by_events(self.dy_mc, np.arange(len(self.dy_mc.events["run"])) < 5)
+        for k in s_one.candidates:
+            s_one.candidates[k] = s_one.candidates[k][:1].copy()
+        s_one.events["passMetFilters"][0] = True
+        s_one.events["metFiltersAllPresent"][0] = True
+        s_one.events["passTightZWindow10"][0] = True
+        s_one.events["bothMuonsTight"][0] = True
+        s_one.events["passUParTBVeto"][0] = True
+        s_one.candidates["event_idx"][0] = 0
+        s_one.candidates["v0_type"][0] = 1
+        s_one.candidates["v0_chi2ndof"][0] = 1.2
+        s_one.candidates["v0_cosPointPV"][0] = 0.9995
+        s_one.candidates["v0_jetIdx"][0] = 0
+        s_one.candidates["v0_r2d_pv"][0] = 1.50
+        s_one.candidates["v0_r2d_pv_err"][0] = 0.020
+        s_one.candidates["d1_pt_raw"][0] = 2.50
+        s_one.candidates["d1_eta"][0] = 0.30
+        s_one.candidates["d1_dxy"][0] = 0.0004       # Probe leg right at PV (< 0.01 cm bin, 0.11 sigma)!
+        s_one.candidates["d1_dxyErr"][0] = 0.0035
+        s_one.candidates["d2_pt_raw"][0] = 0.80       # Partner below 1 GeV so only d1 is tested
+        s_one.candidates["d2_eta"][0] = 0.35
+        s_one.candidates["d2_dxy"][0] = -0.0280      # Partner displaced (8.0 sigma >= 2.0)!
+        s_one.candidates["d2_dxyErr"][0] = 0.0035
+
+        prb_keep = build_daughter_probes(s_one, np.ones(len(s_one.events["run"])))
+        self.assertEqual(len(prb_keep["abs_dxy"]), 1)
+        self.assertLess(float(prb_keep["abs_dxy"][0]), 0.01)
+
+        # Prompt combinatoric candidate (Lxy/sigma < 5) MUST be rejected by both Meas A and Meas B!
+        s_prompt = copy.deepcopy(s_one)
+        s_prompt.candidates["v0_r2d_pv"][0] = 0.05
+        s_prompt.candidates["v0_r2d_pv_err"][0] = 0.025  # Lxy/sigma = 2.0 < 5.0
+        m_pr, _ = select_control_k0s_candidates(s_prompt, np.ones(1))
+        self.assertFalse(bool(m_pr[0]))
+        self.assertEqual(len(build_daughter_probes(s_prompt, np.ones(len(s_prompt.events["run"])))["abs_dxy"]), 0)
+
+        # 3. Low-stat guard in audit_probe_momentum_migrations masks fractions (< 25 net signal) as NaN
+        mig_low = audit_probe_momentum_migrations(s_one, np.ones(len(s_one.events["run"])))
+        self.assertEqual(mig_low["low_stats_fractions_masked"], 1.0)
+        self.assertTrue(math.isnan(mig_low["frac_third_track_gt_0p4_among_raw_gt1"]))
+
+        # 4. Config & CRAB sync checks (RECO for data, PAT for MC, verified CAT PU JSON, FastCircle enabled in CRAB)
+        cfg_s = load_yaml_config(REPO_ROOT / "configs/samples_2024.yaml")
+        self.assertEqual(cfg_s["campaign"]["global_tags"]["data"], "150X_dataRun3_v4")
+        self.assertEqual(cfg_s["campaign"]["global_tags"]["mc"], "150X_mcRun3_2024_realistic_v2")
+        self.assertEqual(cfg_s["campaign"]["met_filter_process"]["data"], "RECO")
+        self.assertEqual(cfg_s["campaign"]["met_filter_process"]["mc"], "PAT")
+        self.assertIn("puWeights_D.json.gz", cfg_s["jsonpog_2024"]["pileup_json"])
+
+        from cmssw_ntuplizer.crab.submit_crab_2024 import CANDIDATE_PILOT_DATASETS, render_crab_cfg
+        for _, (ds_name, _) in CANDIDATE_PILOT_DATASETS.items():
+            self.assertFalse(ds_name.startswith("VERIFY_ON_DAS:"))
+        crab_d = render_crab_cfg("d0", CANDIDATE_PILOT_DATASETS["Run2024D_Muon0"][0], False, "T2_CH_CERN", "/store/user/u/p", "/tmp/g.json", "cfg.py", met_process="RECO")
+        crab_m = render_crab_cfg("mc", CANDIDATE_PILOT_DATASETS["Summer24_DY_Incl"][0], True, "T2_CH_CERN", "/store/user/u/p", "/tmp/g.json", "cfg.py", met_process="PAT")
+        self.assertIn('"metProcess=RECO"', crab_d)
+        self.assertIn('"enableFastCirclePreFilter=True"', crab_d)
+        self.assertIn('"metProcess=PAT"', crab_m)
 
 
 if __name__ == "__main__":

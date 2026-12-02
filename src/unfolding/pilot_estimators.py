@@ -75,6 +75,11 @@ class RetentionBinRecord:
     valid_boot_fraction: float = np.nan
 
 
+def _daughter_dxy_sig(dxy: np.ndarray, dxy_err: np.ndarray) -> np.ndarray:
+    valid_e = np.isfinite(dxy_err) & (dxy_err > 0.0) & np.isfinite(dxy)
+    return np.where(valid_e, np.abs(dxy) / np.maximum(dxy_err, 1e-12), -1.0)
+
+
 def select_control_k0s_candidates(
     sample: PilotSampleData,
     cand_event_weights: np.ndarray,
@@ -84,12 +89,15 @@ def select_control_k0s_candidates(
     use_upart_bveto: bool = True,
     require_tight_muons: bool = True,
     deduplicate_shared_tracks: bool = True,
+    min_lxy_sig: float = 5.0,
+    min_both_dxy_sig: float = 2.0,
+    min_any_dxy_sig: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Enforce ALL nominal control selections explicitly before any counting or fitting.
 
-    By default (`deduplicate_shared_tracks=True`), applies deterministic, mass-independent greedy
-    arbitration by ascending vertex chi2/ndof so each physical track `(event_idx, src, key)` enters
-    at most one selected candidate in the nominal estimator!
+    Applies flight-distance significance (`v0_r2d_pv / v0_r2d_pv_err >= min_lxy_sig`) and daughter
+    transverse IP significance cuts BEFORE deterministic ascending-`chi2/ndof` shared-track arbitration,
+    preventing prompt PV combinatorics from swamping the mass spectrum or stealing genuine Ks daughters.
     """
     ev = sample.events
     c = sample.candidates
@@ -104,6 +112,25 @@ def select_control_k0s_candidates(
     ev_ok = met_ok[eidx] & ev["passTightZWindow10"][eidx] & mu_ok[eidx] & bveto_ev[eidx]
     v0_ok = (c["v0_type"] == 1) & (c["v0_chi2ndof"] < chi2_max) & (c["v0_cosPointPV"] > cos_pointing_min)
 
+    if min_lxy_sig > 0.0:
+        r_err = c["v0_r2d_pv_err"]
+        valid_r_err = np.isfinite(r_err) & (r_err > 0.0) & np.isfinite(c["v0_r2d_pv"])
+        lxy_sig = np.where(valid_r_err, c["v0_r2d_pv"] / np.maximum(r_err, 1e-12), -1.0)
+        lxy_ok = lxy_sig >= min_lxy_sig
+    else:
+        lxy_ok = np.ones(n_c, dtype=bool)
+
+    if min_both_dxy_sig > 0.0 or min_any_dxy_sig > 0.0:
+        s1 = _daughter_dxy_sig(c["d1_dxy"], c["d1_dxyErr"])
+        s2 = _daughter_dxy_sig(c["d2_dxy"], c["d2_dxyErr"])
+        ip_ok = np.ones(n_c, dtype=bool)
+        if min_both_dxy_sig > 0.0:
+            ip_ok = ip_ok & (s1 >= min_both_dxy_sig) & (s2 >= min_both_dxy_sig)
+        if min_any_dxy_sig > 0.0:
+            ip_ok = ip_ok & (np.maximum(s1, s2) >= min_any_dxy_sig)
+    else:
+        ip_ok = np.ones(n_c, dtype=bool)
+
     if region == "in_jet":
         reg_ok = c["v0_jetIdx"] >= 0
     elif region == "out_of_jet":
@@ -111,7 +138,7 @@ def select_control_k0s_candidates(
     else:
         reg_ok = np.ones(n_c, dtype=bool)
 
-    mask = ev_ok & v0_ok & reg_ok
+    mask = ev_ok & v0_ok & lxy_ok & ip_ok & reg_ok
     if deduplicate_shared_tracks and np.any(mask):
         sel_idx = np.flatnonzero(mask)
         order = sel_idx[np.argsort(c["v0_chi2ndof"][sel_idx], kind="mergesort")]
@@ -140,15 +167,25 @@ def evaluate_measurement_a_radial(
     cos_pointing_min: float = 0.998,
     reweight_parent_kinematics: bool = False,
     data_event_weights: np.ndarray | None = None,
+    min_lxy_sig: float | None = None,
+    min_both_dxy_sig: float | None = None,
 ) -> list[RadialBinRecord]:
     """Measurement A: Candidate-level relative radial double ratio D(r) (each physical Ks counted once)."""
     r_ref = grid.ref_r_bin if ref_bin_idx is None else ref_bin_idx
+    lxy_cut = grid.min_lxy_sig if min_lxy_sig is None else float(min_lxy_sig)
+    ip_cut = grid.min_daughter_dxy_sig_meas_a if min_both_dxy_sig is None else float(min_both_dxy_sig)
     w_d_ev = np.ones(len(data_sample.events["run"]), dtype=np.float64) if data_event_weights is None else np.asarray(data_event_weights, dtype=np.float64)
     d_cand_w_all = w_d_ev[data_sample.candidates["event_idx"]] if len(data_sample.candidates["event_idx"]) else np.zeros(0, dtype=np.float64)
     m_cand_w_all = mc_event_weights[mc_sample.candidates["event_idx"]] if len(mc_sample.candidates["event_idx"]) else np.zeros(0, dtype=np.float64)
 
-    d_mask, d_w = select_control_k0s_candidates(data_sample, d_cand_w_all, cos_pointing_min=cos_pointing_min, region="in_jet")
-    m_mask, m_w = select_control_k0s_candidates(mc_sample, m_cand_w_all, cos_pointing_min=cos_pointing_min, region="in_jet")
+    d_mask, d_w = select_control_k0s_candidates(
+        data_sample, d_cand_w_all, cos_pointing_min=cos_pointing_min, region="in_jet",
+        min_lxy_sig=lxy_cut, min_both_dxy_sig=ip_cut,
+    )
+    m_mask, m_w = select_control_k0s_candidates(
+        mc_sample, m_cand_w_all, cos_pointing_min=cos_pointing_min, region="in_jet",
+        min_lxy_sig=lxy_cut, min_both_dxy_sig=ip_cut,
+    )
 
     dm = data_sample.candidates["v0_mass"][d_mask]
     dr = data_sample.candidates["v0_r2d_pv"][d_mask]
@@ -238,9 +275,14 @@ def build_daughter_probes(
     cos_pointing_min: float = 0.998,
     deduplicate_shared_tracks: bool = True,
     probe_leg_mode: str = "both",
+    min_lxy_sig: float = 5.0,
+    min_partner_dxy_sig: float = 2.0,
 ) -> dict[str, np.ndarray]:
     """Construct Measurement-B loose daughter probes (disjoint physical tracks by default!).
 
+    Applies vertex `Lxy/sigma >= min_lxy_sig` and requires ONLY the *partner* leg to satisfy
+    `|dxy_partner|/dxyErr_partner >= min_partner_dxy_sig` so prompt PV combinatorics are suppressed
+    by >97% WITHOUT directly cutting on or sculpting the probe leg's own `|dxy|`!
     When `exclude_affected_2024_pixel=True`, applies the exact same geometric BPix + FPix `(eta, phi)`
     veto symmetrically to BOTH Data and MC so Data/MC ratios compare identical fiducial acceptance!
     """
@@ -248,11 +290,17 @@ def build_daughter_probes(
     mask, cw = select_control_k0s_candidates(
         sample, c_w_all, cos_pointing_min=cos_pointing_min, region="in_jet",
         deduplicate_shared_tracks=deduplicate_shared_tracks,
+        min_lxy_sig=min_lxy_sig,
+        min_both_dxy_sig=0.0,
+        min_any_dxy_sig=min_partner_dxy_sig,
     )
     c = {k: v[mask] for k, v in sample.candidates.items()}
 
     elig1 = (c["d1_pt_raw"] > min_raw_pt_gev) & (np.abs(c["d1_eta"]) < 2.40)
     elig2 = (c["d2_pt_raw"] > min_raw_pt_gev) & (np.abs(c["d2_eta"]) < 2.40)
+    if min_partner_dxy_sig > 0.0:
+        elig1 = elig1 & (_daughter_dxy_sig(c["d2_dxy"], c["d2_dxyErr"]) >= min_partner_dxy_sig)
+        elig2 = elig2 & (_daughter_dxy_sig(c["d1_dxy"], c["d1_dxyErr"]) >= min_partner_dxy_sig)
     if probe_leg_mode == "pos_only":
         elig2 = np.zeros_like(elig2, dtype=bool)
     elif probe_leg_mode == "neg_only":
@@ -295,6 +343,7 @@ def audit_probe_momentum_migrations(
     sample: PilotSampleData,
     event_weights: np.ndarray,
     threshold_gev: float = 1.00,
+    min_net_signal_for_fractions: float = 25.0,
 ) -> dict[str, float]:
     """Audit probe momentum migrations & pre-arbitration track multiplicity safely."""
     probes_raw_all = build_daughter_probes(sample, event_weights, min_raw_pt_gev=0.50, deduplicate_shared_tracks=False)
@@ -302,7 +351,9 @@ def audit_probe_momentum_migrations(
     m = probes_0p5["mass"]
     w = probes_0p5["weight"]
     dm = np.abs(m - 0.497611)
-    sb_w = np.where(dm < 0.012, w, np.where((dm >= 0.018) & (dm < 0.042), -0.5 * w, 0.0))
+    in_peak = dm < 0.012
+    in_sb = (dm >= 0.018) & (dm < 0.042)
+    sb_w = np.where(in_peak, w, np.where(in_sb, -0.5 * w, 0.0))
 
     pass_raw = probes_0p5["pt_raw"] > threshold_gev
     pass_trk = probes_0p5["pt_trk"] > threshold_gev
@@ -312,9 +363,13 @@ def audit_probe_momentum_migrations(
 
     denom_raw = float(np.sum(sb_w[pass_raw]))
     denom_samejet_pf = float(np.sum(sb_w[pass_samejet_pf]))
+    raw_peak_gt1 = float(np.sum(w[pass_raw & in_peak]))
+    raw_sb_half_gt1 = float(np.sum(0.5 * w[pass_raw & in_sb]))
 
     def safe_frac(num_mask: np.ndarray, den: float) -> float:
-        return (float(np.sum(sb_w[num_mask])) / den) if den > 1e-6 else np.nan
+        if den < min_net_signal_for_fractions:
+            return np.nan
+        return max(0.0, float(np.sum(sb_w[num_mask])) / den)
 
     raw_all_gt1 = probes_raw_all["pt_raw"] > threshold_gev
     n_pre_dedup_raw1 = int(np.sum(raw_all_gt1))
@@ -331,6 +386,9 @@ def audit_probe_momentum_migrations(
 
     return {
         "signal_daughters_raw_gt_1p0": denom_raw,
+        "raw_peak_daughters_gt_1p0": raw_peak_gt1,
+        "raw_sideband_weighted_daughters_gt_1p0": raw_sb_half_gt1,
+        "low_stats_fractions_masked": 1.0 if denom_raw < min_net_signal_for_fractions else 0.0,
         "frac_raw_gt1_but_trk_le1": safe_frac(pass_raw & (~pass_trk), denom_raw),
         "frac_raw_le1_but_trk_gt1": safe_frac((~pass_raw) & pass_trk, denom_raw),
         "frac_raw_gt1_but_refit_le1": safe_frac(pass_raw & (~pass_ref), denom_raw),

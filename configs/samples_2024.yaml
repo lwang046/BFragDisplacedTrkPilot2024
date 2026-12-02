@@ -14,8 +14,11 @@ campaign:
   pilot_era: "Run2024D"
   lumi_status: "unverified_pending_brilcalc_on_selected_files"
   global_tags:
-    data: "auto:run3_data"
-    mc: "auto:phase1_2024_realistic"
+    data: "150X_dataRun3_v4"
+    mc: "150X_mcRun3_2024_realistic_v2"
+  met_filter_process:
+    data: "RECO"
+    mc: "PAT"
   golden_json: "/eos/user/c/cmsdqm/www/CAF/certification/Collisions24/Cert_Collisions2024_378981_386951_Golden.json"
 
 # 2024 tracker issue windows from CMS-DP-2025-026 (track-level coordinates)
@@ -42,25 +45,28 @@ met_filters:
   - "Flag_hfNoisyHitsFilter"
   - "Flag_eeBadScFilter"
 
-# Candidate single-era pilot datasets — verify exact reprocessing/tier compatibility on lxplus DAS before running!
+# Smoke-verified Run2024D + Summer24 MiniAODv6 datasets (verified via dasgoclient, Stage-0 FWLite, and cmsRun on lxplus930)
 pilot_datasets:
   data_muon0_candidates:
+    verified_dataset: "/Muon0/Run2024D-2024CDEReprocessing-v1/MINIAOD"
     das_candidates:
       - "/Muon0/Run2024D-2024CDEReprocessing-v1/MINIAOD"
       - "/Muon0/Run2024D-PromptReco-v1/MINIAOD"
-    verification_status: "verify_via_dasgoclient_and_edmProvDump"
+    verification_status: "verified_via_stage0_and_cmsRun_smoke_lxplus930"
     stream_priority: 1
   data_muon1_candidates:
+    verified_dataset: "/Muon1/Run2024D-2024CDEReprocessing-v1/MINIAOD"
     das_candidates:
       - "/Muon1/Run2024D-2024CDEReprocessing-v1/MINIAOD"
       - "/Muon1/Run2024D-PromptReco-v1/MINIAOD"
-    verification_status: "verify_via_dasgoclient_and_edmProvDump"
+    verification_status: "verified_via_stage0_and_cmsRun_smoke_lxplus930"
     stream_priority: 2
   mc_dy_inclusive_candidates:
+    verified_dataset: "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6/MINIAODSIM"
     das_candidates:
-      - "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-*/MINIAODSIM"
+      - "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6/MINIAODSIM"
       - "/DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-*/MINIAODSIM"
-    verification_status: "verify_non_empty_in_das_and_genXsecAnalyzer"
+    verification_status: "verified_via_stage0_and_cmsRun_smoke_lxplus930"
   mc_ttbar_verified_eos:
     das: "/TTto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2_ext1-v2/MINIAODSIM"
     verified_eos_files_from_inventory:
@@ -69,5 +75,6 @@ pilot_datasets:
     verification_status: "verified_in_input_branch_inventory_cmssw_15_0_6"
 
 jsonpog_2024:
-  pileup_json: "/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/LUM/2024_Summer24/puWeights.json.gz"
+  pileup_json: "/cvmfs/cms-griddata.cern.ch/cat/metadata/LUM/Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/latest/puWeights_D.json.gz"
+  pileup_correction_key: "Collisions24_D_goldenJSON"
   require_explicit_pu_file_for_production: true

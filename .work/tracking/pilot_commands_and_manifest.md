@@ -1,4 +1,4 @@
-# Reproducible Pilot Commands & Stage-0/Per-File Verification Manifest (v7 — `.work/tracking/`)
+# Reproducible Pilot Commands & Stage-0/Per-File Verification Manifest (v8 — Post-`lxplus930` Smoke Test)
 
 ## 1. Local Verification, C++17 Helper Tests, Committed Toy Benchmarks & Synthetic Validation (Executed Locally)
 ```bash
@@ -8,15 +8,15 @@ set -euo pipefail
 clang++ -std=c++17 -O2 -Wall -Wextra -Werror tests/test_fast_circle_filter.cpp -o /tmp/test_fast_circle_filter
 /tmp/test_fast_circle_filter
 
-# 1b. C++17 AnalyzerHelpers test: compiles verbatim CMSSW_15_0_6 pat::Jet::getPairDiscri() signature
+# 1b. C++20 AnalyzerHelpers test: compiles verbatim CMSSW_15_0_6 pat::Jet::getPairDiscri() signature
 #     (`const std::vector<std::pair<std::string, float>>&`) and float32 covariance regularization/rejection
-clang++ -std=c++17 -O2 -Wall -Wextra -Werror $(root-config --cflags --libs) \
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror $(root-config --cflags --libs) -lMathMore \
   tests/test_jet_and_cov_helpers.cpp -o /tmp/test_jet_and_cov_helpers
 /tmp/test_jet_and_cov_helpers
 
-# 2. Python v7 regression suite (99-branch parity, Stage-0 mock fixtures, per-shard Golden JSON & monotonicity
-#    gates, clustered sumw2, sparse-bin truncation-bias audit, sub-5 full-window bound, self-contained B4 fixture,
-#    and automated file:line citation verification across decision_memo_and_dispositions.md)
+# 2. Python v8 regression suite (12/12 tests: 99-branch parity, Stage-0 mock fixtures, per-shard Golden JSON &
+#    monotonicity gates, clustered sumw2, sparse-bin truncation-bias audit, sub-5 full-window bound, B4 fixture,
+#    non-sculpting Lxy/partner-dxy cuts, [1.00, 2.90) cm ref bin, CRAB RECO/PAT sync, and memo file:line checks)
 PYTHONPATH=. python3 -m unittest discover -s tests -v
 
 # 3. Committed v7 toy benchmark driver:
@@ -110,8 +110,8 @@ python3 "$PILOT_REPO/scripts/preflight_stage0_lfns.py" \
   outFile="$PILOT_EOS_OUT/pilot_summer24_dy_10k.root"
 
 # Step C: Run real-pilot analysis consuming BOTH the Stage-0 report AND all 3 distinct ROOT shards!
-#         Enforces per-shard 13/6/14-bin v7 audits, finite monotonic counters, per-data-shard Golden JSON
-#         VisitedLumis certification BEFORE merging, explicit PU weights, and non-zero exit on any defect.
+#         v8 applies Lxy/sigma >= 5.0 + daughter/partner |dxy|/sigma >= 2.0 (>90% Ks peak purity without probe |dxy|
+#         sculpting), shifts Measurement A's reference bin to [1.00, 2.90) cm, and masks <25-signal migration noise.
 python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
   --mode real-pilot \
   --stage0-report "$PILOT_EOS_OUT/stage0_preflight_report.json" \
@@ -121,7 +121,17 @@ python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
   --golden-json "$GOLDEN" \
   --pu-json "$PU_JSON" \
   --pu-key Collisions24_D_goldenJSON \
-  --out-dir "$PILOT_REPO/outputs/tracking/real_pilot" \
+  --out-dir "$PILOT_REPO/outputs/tracking/real_pilot_smoke/real_pilot_outputs" \
   --work-dir "$PILOT_EOS_OUT/pipeline_work" \
   --n-bootstrap 100
+
+## 3. Production CRAB3 Template Generation (Smoke-Verified FastCirclePreFilter + Separate Data RECO / MC PAT)
+# Empirical yield scaling from Run2024D + Summer24 DYto2Mu smoke (~0.023 clean in-jet Ks per Z -> ~50k-100k Zs,
+# i.e. ~2M-4M raw Muon0+Muon1 events needed to populate multi-bin Fail yields above min_fail_z=2.5).
+# FastCirclePreFilter was empirically validated at 98.82% (Data) vs 98.86% (MC) retention and cuts CPU ~8-10x.
+python3 "$PILOT_REPO/cmssw_ntuplizer/crab/submit_crab_2024.py" \
+  --storage-site "<VERIFIED_T2_SITE>" \
+  --out-lfn "/store/user/$USER/DisplacedTrkPilot_Run2024D_v8" \
+  --max-events-per-job -1 \
+  --total-units 250
 ```
