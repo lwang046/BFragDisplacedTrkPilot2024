@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any, Iterable
@@ -51,19 +52,58 @@ def _is_certified(run: int, lumi: int, golden: dict[int, list[tuple[int, int]]])
     return False
 
 
+_HEX32_RE = re.compile(r"^[0-9a-fA-F]{32}$")
+
+
+def _extract_valid_pset_hex32(hlt_prod: Any) -> str | None:
+    """Extract a strictly validated 32-hex CMSSW ParameterSetID if available; reject cppyy reprs & raw binary."""
+    if not hasattr(hlt_prod, "parameterSetID"):
+        return None
+    try:
+        ps_obj = hlt_prod.parameterSetID()
+        if ps_obj is None:
+            return None
+        # 1. CMSSW edm::Hash<1>::toString(std::string& out) out-parameter path in PyROOT/cppyy
+        if hasattr(ps_obj, "toString"):
+            try:
+                import ROOT  # type: ignore
+
+                out_s = ROOT.std.string()
+                ps_obj.toString(out_s)
+                cand = str(out_s).strip()
+                if _HEX32_RE.fullmatch(cand):
+                    return cand.lower()
+            except TypeError:
+                cand0 = str(ps_obj.toString()).strip()
+                if _HEX32_RE.fullmatch(cand0):
+                    return cand0.lower()
+            except Exception:
+                pass
+        # 2. Direct string representation ONLY if it is an exact 32-character hexadecimal digest
+        #    (rejects `<cppyy.gbl.edm.Hash<1> object at 0x...>` AND 16-byte raw binary `compactForm()`!)
+        cand_str = str(ps_obj).strip()
+        if _HEX32_RE.fullmatch(cand_str):
+            return cand_str.lower()
+        # 3. Raw 16-byte binary `compactForm()` -> convert raw bytes (never UTF-8 str!) to 32-char hex
+        if hasattr(ps_obj, "compactForm"):
+            cf = ps_obj.compactForm()
+            if isinstance(cf, (bytes, bytearray)) and len(cf) == 16:
+                return bytes(cf).hex()
+    except Exception:
+        return None
+    return None
+
+
 def _menu_identifier(hlt_prod: Any, menu_names: tuple[str, ...]) -> str:
-    if hasattr(hlt_prod, "parameterSetID"):
-        try:
-            ps_obj = hlt_prod.parameterSetID()
-            if hasattr(ps_obj, "compactForm"):
-                ps_id = str(ps_obj.compactForm()).strip()
-            else:
-                ps_id = str(ps_obj).strip()
-            if ps_id and (not ps_id.startswith("<")):
-                return ps_id
-        except Exception:
-            pass
-    digest = hashlib.sha256("\n".join(menu_names).encode("utf-8")).hexdigest()[:16]
+    """Build deterministic per-menu signature anchored on length-prefixed path SHA-256 (+ optional 32-hex PSetID)."""
+    hasher = hashlib.sha256()
+    for nm in menu_names:
+        enc = nm.encode("utf-8")
+        hasher.update(f"{len(enc)}:".encode("ascii") + enc + b"\n")
+    digest = hasher.hexdigest()[:16]
+    pset_hex = _extract_valid_pset_hex32(hlt_prod)
+    if pset_hex is not None:
+        return f"pset_{pset_hex}_menu_sha256_{digest}"
     return f"menu_sha256_{digest}"
 
 

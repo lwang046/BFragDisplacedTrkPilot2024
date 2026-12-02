@@ -74,11 +74,17 @@ class _MockHandle:
 
 
 class _MockTrigProd:
-    def __init__(self, names: list[str]) -> None:
+    def __init__(self, names: list[str], pset_factory: Any = None) -> None:
         self.names = names
+        self._pset_factory = pset_factory
 
     def size(self) -> int:
         return len(self.names)
+
+    def parameterSetID(self) -> Any:
+        if self._pset_factory is None:
+            raise AttributeError("parameterSetID not provided on mock")
+        return self._pset_factory() if callable(self._pset_factory) else self._pset_factory
 
 
 class _MockTrigNames:
@@ -129,8 +135,8 @@ class _MockEventObj:
 
 
 class _MockEvent:
-    def __init__(self, hlt_names: list[str], met_names: list[str], jets: list[_MockJet]) -> None:
-        self._hlt = _MockTrigProd(hlt_names)
+    def __init__(self, hlt_names: list[str], met_names: list[str], jets: list[_MockJet], pset_factory: Any = None) -> None:
+        self._hlt = _MockTrigProd(hlt_names, pset_factory=pset_factory)
         self._met = _MockTrigProd(met_names)
         self._jets = jets
         self._obj = _MockEventObj()
@@ -261,6 +267,58 @@ class TestRefactoredPilotSuiteV7(unittest.TestCase):
         )
         self.assertTrue(rep_dup_ok["ok"])
         self.assertEqual(rep_dup_ok["upart_duplicate_jets"], 1)
+
+        #   (e) AWS Quick Stage-0 finding: exercise `parameterSetID()` across ALL cppyy/compactForm failure modes!
+        class _CppyyHashStub:
+            def __init__(self, addr: str, compact_mode: str = "missing") -> None:
+                self._addr = addr
+                self._compact_mode = compact_mode
+
+            def __str__(self) -> str:
+                return f"<cppyy.gbl.edm.Hash<1> object at {self._addr}>"
+
+            def compactForm(self) -> Any:
+                if self._compact_mode == "throw":
+                    raise TypeError("unbound compactForm in lightweight FWLite dictionary")
+                if self._compact_mode == "raw_ascii_no_lt":
+                    # Non-'<' 16-byte raw ASCII string that previously slipped past `not ps_id.startswith('<')`!
+                    return "raw16bytes_no_lt"
+                if self._compact_mode == "raw_bytes16":
+                    return bytes.fromhex("0123456789abcdef0123456789abcdef")
+                raise AttributeError("no compactForm")
+
+        #     (e1) Fresh cppyy proxy addresses per event on IDENTICAL menu MUST coalesce into 1 deterministic key!
+        ev_fresh_addrs = [
+            _MockEvent(["HLT_IsoMu24_v21"], met_7, [_MockJet(45.0, 0.5, [(UPART_LABEL, 0.25)])], pset_factory=lambda: _CppyyHashStub("0x1001", "throw")),
+            _MockEvent(["HLT_IsoMu24_v21"], met_7, [_MockJet(45.0, 0.5, [(UPART_LABEL, 0.25)])], pset_factory=lambda: _CppyyHashStub("0x1002", "raw_ascii_no_lt")),
+        ]
+        rep_fresh = inspect_stream_records("root://m0.root", False, "RECO", golden, ev_fresh_addrs, lumis_ok, _MockHandle)
+        self.assertTrue(rep_fresh["ok"])
+        self.assertEqual(len(rep_fresh["observed_hlt_menus"]), 1)
+        only_key = next(iter(rep_fresh["observed_hlt_menus"]))
+        self.assertTrue(only_key.startswith("menu_sha256_"), msg=f"Unexpected menu key: {only_key}")
+        self.assertNotIn("<cppyy", only_key)
+        self.assertNotIn("raw16bytes_no_lt", only_key)
+        self.assertEqual(rep_fresh["observed_hlt_menus"][only_key]["events"], 2)
+
+        #     (e2) IDENTICAL reused Handle buffer address (`0x1acda510`) across TWO DIFFERENT menus MUST NOT coalesce!
+        ev_reused_buf = [
+            _MockEvent(["HLT_IsoMu24_v21"], met_7, [_MockJet(45.0, 0.5, [(UPART_LABEL, 0.25)])], pset_factory=lambda: _CppyyHashStub("0x1acda510")),
+            _MockEvent(["HLT_PFJet500_v9"], met_7, [_MockJet(45.0, 0.5, [(UPART_LABEL, 0.25)])], pset_factory=lambda: _CppyyHashStub("0x1acda510")),
+        ]
+        rep_reused = inspect_stream_records("root://m0.root", False, "RECO", golden, ev_reused_buf, lumis_ok, _MockHandle)
+        self.assertFalse(rep_reused["ok"])
+        self.assertEqual(len(rep_reused["observed_hlt_menus"]), 2)
+        self.assertTrue(any("hlt_menu_missing_configured_paths" in f for f in rep_reused["failures"]))
+
+        #     (e3) Valid 32-hex PSetID / 16-byte binary compactForm produces `pset_<32hex>_menu_sha256_<16hex>`!
+        ev_hex = [
+            _MockEvent(["HLT_IsoMu24_v21"], met_7, [_MockJet(45.0, 0.5, [(UPART_LABEL, 0.25)])], pset_factory=lambda: _CppyyHashStub("0x9999", "raw_bytes16")),
+        ]
+        rep_hex = inspect_stream_records("root://m0.root", False, "RECO", golden, ev_hex, lumis_ok, _MockHandle)
+        self.assertTrue(rep_hex["ok"])
+        hex_key = next(iter(rep_hex["observed_hlt_menus"]))
+        self.assertTrue(hex_key.startswith("pset_0123456789abcdef0123456789abcdef_menu_sha256_"))
 
     def test_synthetic_shard_conservation_symmetric_pixel_and_track_identity(self) -> None:
         for lbl, sh in [("muon0", self.m0), ("muon1", self.m1), ("dy_mc", self.dy_mc)]:
