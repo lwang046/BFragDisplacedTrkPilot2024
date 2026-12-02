@@ -58,8 +58,12 @@ edmPluginHelp -p DisplacedK0sBJetAnalyzer
 
 # Stage 0: Verify Golden JSON & PU JSON files on host, resolve 3 DISTINCT LFNs (Muon0, Muon1, Summer24 DY),
 #          inspect provenance/menus, and gate Step B on a passing Stage-0 FWLite JSON report!
+# Verified on lxplus930.cern.ch (2026-12-02):
+#   - Run2024D-2024CDEReprocessing-v1 data stores MET TriggerResults under process RECO (not PAT).
+#   - RunIII2024Summer24MiniAODv6 MC stores MET TriggerResults under process PAT.
+#   - 2024D pileup JSON resides under /cvmfs/cms-griddata.cern.ch/cat/metadata/LUM/... (key Collisions24_D_goldenJSON).
 export GOLDEN=/eos/user/c/cmsdqm/www/CAF/certification/Collisions24/Cert_Collisions2024_378981_386951_Golden.json
-export PU_JSON=/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/LUM/2024_Summer24/puWeights.json.gz
+export PU_JSON=/cvmfs/cms-griddata.cern.ch/cat/metadata/LUM/Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/latest/puWeights_D.json.gz
 test -f "$GOLDEN"
 test -f "$PU_JSON"
 
@@ -67,9 +71,9 @@ dasgoclient -query="dataset=/Muon0/Run2024D-*2024CDEReprocessing*/MINIAOD"
 dasgoclient -query="dataset=/Muon1/Run2024D-*2024CDEReprocessing*/MINIAOD"
 dasgoclient -query="dataset=/DYto2*-2Jets*MLL-50*amcatnloFXFX*/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-*/MINIAODSIM"
 
-export MUON0_URI="root://cms-xrd-global.cern.ch/<MUON0_LFN>"
-export MUON1_URI="root://cms-xrd-global.cern.ch/<MUON1_LFN>"
-export DY_MC_URI="root://cms-xrd-global.cern.ch/<DY_MC_LFN>"
+export MUON0_URI="root://xrootd-cms.infn.it//store/data/Run2024D/Muon0/MINIAOD/2024CDEReprocessing-v1/2820000/e4e4a7fc-12fb-4619-adb9-9b14c459f8d9.root"
+export MUON1_URI="root://xrootd-cms.infn.it//store/data/Run2024D/Muon1/MINIAOD/2024CDEReprocessing-v1/2560000/64ee77a3-443b-44c7-9324-a0a36f52f974.root"
+export DY_MC_URI="root://xrootd-cms.infn.it//store/mc/RunIII2024Summer24MiniAODv6/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/MINIAODSIM/150X_mcRun3_2024_realistic_v2-v6/90001/1e7e454d-508f-4310-92a9-146dffb86e5a.root"
 
 for URI in "$MUON0_URI" "$MUON1_URI" "$DY_MC_URI"; do
   echo "=== Stage-0 Provenance & EventContent: $URI ==="
@@ -84,18 +88,19 @@ python3 "$PILOT_REPO/scripts/preflight_stage0_lfns.py" \
   --muon1-uri "$MUON1_URI" \
   --dy-mc-uri "$DY_MC_URI" \
   --golden-json "$GOLDEN" \
-  --met-process PAT \
+  --met-process RECO \
+  --met-process-mc PAT \
   --duplicate-btag-policy reject \
   --out-json "$PILOT_EOS_OUT/stage0_preflight_report.json"
 
 # Step B: Stream <= 10,000 source events per file (up to 30,000 total across the 3 shards) into $PILOT_EOS_OUT
 /usr/bin/time -v cmsRun Analysis/DisplacedTrkEff2024/python/run2024_ntuplizer_cfg.py \
-  isMC=False maxEvents=10000 metProcess=PAT lumiJson="$GOLDEN" \
+  isMC=False maxEvents=10000 metProcess=RECO lumiJson="$GOLDEN" \
   inputFiles="$MUON0_URI" \
   outFile="$PILOT_EOS_OUT/pilot_run2024d_muon0_10k.root"
 
 /usr/bin/time -v cmsRun Analysis/DisplacedTrkEff2024/python/run2024_ntuplizer_cfg.py \
-  isMC=False maxEvents=10000 metProcess=PAT lumiJson="$GOLDEN" \
+  isMC=False maxEvents=10000 metProcess=RECO lumiJson="$GOLDEN" \
   inputFiles="$MUON1_URI" \
   outFile="$PILOT_EOS_OUT/pilot_run2024d_muon1_10k.root"
 
@@ -115,7 +120,8 @@ python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
   --dy-mc-root "$PILOT_EOS_OUT/pilot_summer24_dy_10k.root" \
   --golden-json "$GOLDEN" \
   --pu-json "$PU_JSON" \
+  --pu-key Collisions24_D_goldenJSON \
   --out-dir "$PILOT_REPO/outputs/tracking/real_pilot" \
   --work-dir "$PILOT_EOS_OUT/pipeline_work" \
-  --n-bootstrap 200
+  --n-bootstrap 100
 ```

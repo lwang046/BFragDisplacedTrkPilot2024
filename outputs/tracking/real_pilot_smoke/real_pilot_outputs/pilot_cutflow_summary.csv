@@ -1,0 +1,13 @@
+step,data_count,mc_raw_unweighted_count,mc_prefilter_gen_sumw,mc_shape_norm_sumw
+0_sum_of_shard_visited_input_events_pre_dedup,20000,10000,180015240.66,180015240.66
+1_selected_z_before_stream_dedup,462,3335,180015240.66,157.53
+2_unique_z_after_stream_dedup,462,3335,180015240.66,157.53
+2a_certified_unique_z_incl_0cand,462,3335,180015240.66,157.53
+2b_of_which_zero_v0_z_events,0,1,180015240.66,0.06
+3_tight_muons_z10_met_and_upart_bvsall_veto,425,3005,180015240.66,144.36
+4_lambda_competing_v0_excluded,2593,24645,180015240.66,1121.31
+5_selected_in_jet_k0s_candidates_arbitrated,69,828,180015240.66,23.7
+5a_fitted_in_jet_k0s_signal_yield,4.91,828,180015240.66,5.49
+5b_selected_out_of_jet_k0s_candidates,6778,67253,180015240.66,3174.15
+6_stage_b_arbitrated_loose_probes_pt_raw_gt_1gev_pass,68,690,180015240.66,20.05
+7_stage_b_arbitrated_loose_probes_pt_raw_gt_1gev_fail,15,232,180015240.66,7.27

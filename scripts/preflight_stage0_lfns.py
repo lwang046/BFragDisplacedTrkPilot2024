@@ -54,8 +54,12 @@ def _is_certified(run: int, lumi: int, golden: dict[int, list[tuple[int, int]]])
 def _menu_identifier(hlt_prod: Any, menu_names: tuple[str, ...]) -> str:
     if hasattr(hlt_prod, "parameterSetID"):
         try:
-            ps_id = str(hlt_prod.parameterSetID()).strip()
-            if ps_id:
+            ps_obj = hlt_prod.parameterSetID()
+            if hasattr(ps_obj, "compactForm"):
+                ps_id = str(ps_obj.compactForm()).strip()
+            else:
+                ps_id = str(ps_obj).strip()
+            if ps_id and (not ps_id.startswith("<")):
                 return ps_id
         except Exception:
             pass

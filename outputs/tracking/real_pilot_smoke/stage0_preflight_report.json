@@ -1,0 +1,113 @@
+{
+  "stage0_all_ok": true,
+  "global_failures": [],
+  "duplicate_btag_policy": "reject",
+  "parity_tolerance": 1e-06,
+  "files": {
+    "muon0": {
+      "uri": "root://xrootd-cms.infn.it//store/data/Run2024D/Muon0/MINIAOD/2024CDEReprocessing-v1/2820000/e4e4a7fc-12fb-4619-adb9-9b14c459f8d9.root",
+      "dataset": "/Muon0/Run2024D-2024CDEReprocessing-v1/MINIAOD",
+      "file_guid": "ebd34ee2-d5ac-11ef-961f-c2e5b49dbeef",
+      "process_history": null,
+      "is_mc": false,
+      "ok": true,
+      "failures": [],
+      "events_inspected": 50,
+      "input_lumis_total": 8,
+      "input_lumis_certified": 8,
+      "observed_hlt_menus": {
+        "<cppyy.gbl.edm.Hash<1> object at 0x1acda510>": {
+          "events": 50,
+          "n_paths_in_menu": 809,
+          "matched_hlt_paths": [
+            "HLT_IsoMu24_v21",
+            "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v13"
+          ]
+        }
+      },
+      "matched_hlt_paths": [
+        "HLT_IsoMu24_v21",
+        "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v13"
+      ],
+      "met_process": "RECO",
+      "btag_status": "verified",
+      "duplicate_btag_policy": "reject",
+      "parity_tolerance": 1e-06,
+      "jets30_inspected": 69,
+      "finite_bvsall_jets30_verified": 69,
+      "upart_sentinel_negative_jets": 0,
+      "upart_duplicate_jets": 0,
+      "upart_native_mismatches": 0
+    },
+    "muon1": {
+      "uri": "root://xrootd-cms.infn.it//store/data/Run2024D/Muon1/MINIAOD/2024CDEReprocessing-v1/2560000/64ee77a3-443b-44c7-9324-a0a36f52f974.root",
+      "dataset": "/Muon1/Run2024D-2024CDEReprocessing-v1/MINIAOD",
+      "file_guid": "f444f87c-d52b-11ef-9bf8-e4a8935abeef",
+      "process_history": null,
+      "is_mc": false,
+      "ok": true,
+      "failures": [],
+      "events_inspected": 50,
+      "input_lumis_total": 26,
+      "input_lumis_certified": 26,
+      "observed_hlt_menus": {
+        "<cppyy.gbl.edm.Hash<1> object at 0x1b55ee40>": {
+          "events": 50,
+          "n_paths_in_menu": 809,
+          "matched_hlt_paths": [
+            "HLT_IsoMu24_v21",
+            "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v13"
+          ]
+        }
+      },
+      "matched_hlt_paths": [
+        "HLT_IsoMu24_v21",
+        "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v13"
+      ],
+      "met_process": "RECO",
+      "btag_status": "verified",
+      "duplicate_btag_policy": "reject",
+      "parity_tolerance": 1e-06,
+      "jets30_inspected": 84,
+      "finite_bvsall_jets30_verified": 84,
+      "upart_sentinel_negative_jets": 0,
+      "upart_duplicate_jets": 0,
+      "upart_native_mismatches": 0
+    },
+    "dy_mc": {
+      "uri": "root://xrootd-cms.infn.it//store/mc/RunIII2024Summer24MiniAODv6/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/MINIAODSIM/150X_mcRun3_2024_realistic_v2-v6/90001/1e7e454d-508f-4310-92a9-146dffb86e5a.root",
+      "dataset": "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6/MINIAODSIM",
+      "file_guid": "c3f6074c-1b76-11f0-8f0f-95bfe183beef",
+      "process_history": null,
+      "is_mc": true,
+      "ok": true,
+      "failures": [],
+      "events_inspected": 50,
+      "input_lumis_total": null,
+      "input_lumis_certified": null,
+      "observed_hlt_menus": {
+        "<cppyy.gbl.edm.Hash<1> object at 0x1ea6f2d0>": {
+          "events": 50,
+          "n_paths_in_menu": 868,
+          "matched_hlt_paths": [
+            "HLT_IsoMu24_v24",
+            "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v16"
+          ]
+        }
+      },
+      "matched_hlt_paths": [
+        "HLT_IsoMu24_v24",
+        "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v16"
+      ],
+      "met_process": "PAT",
+      "btag_status": "verified",
+      "duplicate_btag_policy": "reject",
+      "parity_tolerance": 1e-06,
+      "jets30_inspected": 55,
+      "finite_bvsall_jets30_verified": 55,
+      "upart_sentinel_negative_jets": 0,
+      "upart_duplicate_jets": 0,
+      "upart_native_mismatches": 0
+    }
+  }
+}
