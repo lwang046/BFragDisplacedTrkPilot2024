@@ -1,0 +1,14 @@
+# lxplus HTCondor submission file for post-CRAB fitting, unfolding & systematics
+executable              = /usr/bin/env
+arguments               = python3 scripts/run_2024_pipeline.py --mode $(MODE) --out-dir $(OUTDIR) --plots-dir $(PLOTSDIR)
+initialdir              = .
+output                  = logs/condor_disptrk_$(ClusterId).$(ProcId).out
+error                   = logs/condor_disptrk_$(ClusterId).$(ProcId).err
+log                     = logs/condor_disptrk_$(ClusterId).log
+request_cpus            = 4
+request_memory          = 8 GB
++JobFlavour             = "workday"
+MODE                    = synthetic-closure
+OUTDIR                  = results/2024_v1
+PLOTSDIR                = plots/2024_v1
+queue 1

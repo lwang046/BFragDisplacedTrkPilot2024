@@ -1,0 +1,153 @@
+{
+  "source_filename": "target_tracks.csv",
+  "source_sha256": "a47498d1fc8771d29000c4a194d3316ecdbc7627a27f1637c82f0d4651b25bc6",
+  "denominator_charged_b_descendants": 42591,
+  "denominator_zb_sum": 375365.7579589123,
+  "denominator_xb_sum": 614555.7168350625,
+  "fixed_categories": {
+    "all_charged_B_descendants_truth_pt_gt_1": {
+      "track_count": 42591,
+      "zb_sum": 375365.7579589123,
+      "xb_sum": 614555.7168350625,
+      "track_share": 1.0,
+      "zb_numerator_share": 1.0,
+      "xb_numerator_share": 1.0
+    },
+    "benchmark_target_only_pions_abs_eta_lt_2p4": {
+      "track_count": 28844,
+      "zb_sum": 196295.6621364811,
+      "xb_sum": 336287.4633995075,
+      "track_share": 0.67723228,
+      "zb_numerator_share": 0.52294504,
+      "xb_numerator_share": 0.54720419
+    },
+    "benchmark_target_only_pions_truth_pt_1_to_10": {
+      "track_count": 23078,
+      "zb_sum": 110916.0208874896,
+      "xb_sum": 202980.5883964312,
+      "track_share": 0.54185156,
+      "zb_numerator_share": 0.29548785,
+      "xb_numerator_share": 0.33028834
+    },
+    "benchmark_target_only_pions_1_to_10_pf_matched_abs_dxy_lt_1cm": {
+      "track_count": 19610,
+      "zb_sum": 94858.9779831318,
+      "xb_sum": 171983.0938241112,
+      "track_share": 0.46042591,
+      "zb_numerator_share": 0.25271079,
+      "xb_numerator_share": 0.27984947
+    },
+    "benchmark_target_only_pions_1_to_10_missing_measured_dxy": {
+      "track_count": 3467,
+      "zb_sum": 16056.4040327307,
+      "xb_sum": 30996.1859654918,
+      "track_share": 0.08140217,
+      "zb_numerator_share": 0.04277536,
+      "xb_numerator_share": 0.05043674
+    },
+    "benchmark_target_only_pions_truth_pt_ge_10": {
+      "track_count": 5766,
+      "zb_sum": 85379.6412489916,
+      "xb_sum": 133306.8750030762,
+      "track_share": 0.13538071,
+      "zb_numerator_share": 0.22745719,
+      "xb_numerator_share": 0.21691585
+    },
+    "non_pion_or_eta_ge_2p4_descendants": {
+      "track_count": 13747,
+      "zb_sum": 179070.0958224311,
+      "xb_sum": 278268.2534355551,
+      "track_share": 0.32276772,
+      "zb_numerator_share": 0.47705496,
+      "xb_numerator_share": 0.45279581
+    },
+    "signal_tracks_in_2024_bpix_or_fpix_windows": {
+      "track_count": 932,
+      "zb_sum": 7989.9398800782,
+      "xb_sum": 12897.8229841647,
+      "track_share": 0.02188256,
+      "zb_numerator_share": 0.02128575,
+      "xb_numerator_share": 0.02098723
+    },
+    "signal_tracks_missing_nearest_pf_dr": {
+      "track_count": 6786,
+      "zb_sum": 57951.3368537116,
+      "xb_sum": 98163.5389304608,
+      "track_share": 0.15932944,
+      "zb_numerator_share": 0.15438632,
+      "xb_numerator_share": 0.1597309
+    }
+  },
+  "matched_pion_abs_dxy_lt_1cm_by_pt_bin": [
+    {
+      "track_count": 4252,
+      "zb_sum": 8682.8510984814,
+      "xb_sum": 16592.560540041,
+      "track_share": 0.0998333,
+      "zb_numerator_share": 0.02313171,
+      "xb_numerator_share": 0.02699928,
+      "pt_low_gev": 1.0,
+      "pt_high_gev": 2.0
+    },
+    {
+      "track_count": 3730,
+      "zb_sum": 11945.1529052821,
+      "xb_sum": 22902.5182472701,
+      "track_share": 0.08757719,
+      "zb_numerator_share": 0.0318227,
+      "xb_numerator_share": 0.03726679,
+      "pt_low_gev": 2.0,
+      "pt_high_gev": 3.0
+    },
+    {
+      "track_count": 5435,
+      "zb_sum": 25972.5583133697,
+      "xb_sum": 47731.5669274827,
+      "track_share": 0.12760912,
+      "zb_numerator_share": 0.06919267,
+      "xb_numerator_share": 0.07766841,
+      "pt_low_gev": 3.0,
+      "pt_high_gev": 5.0
+    },
+    {
+      "track_count": 6193,
+      "zb_sum": 48258.4156659987,
+      "xb_sum": 84756.4481093174,
+      "track_share": 0.14540631,
+      "zb_numerator_share": 0.12856371,
+      "xb_numerator_share": 0.13791499,
+      "pt_low_gev": 5.0,
+      "pt_high_gev": 10.0
+    },
+    {
+      "track_count": 3470,
+      "zb_sum": 43085.526350042,
+      "xb_sum": 70126.6457425721,
+      "track_share": 0.08147261,
+      "zb_numerator_share": 0.11478278,
+      "xb_numerator_share": 0.1141095,
+      "pt_low_gev": 10.0,
+      "pt_high_gev": 20.0
+    },
+    {
+      "track_count": 1201,
+      "zb_sum": 23465.5716645121,
+      "xb_sum": 34936.5733658837,
+      "track_share": 0.02819845,
+      "zb_numerator_share": 0.06251388,
+      "xb_numerator_share": 0.0568485,
+      "pt_low_gev": 20.0,
+      "pt_high_gev": 40.0
+    },
+    {
+      "track_count": 234,
+      "zb_sum": 6375.2542033378,
+      "xb_sum": 8904.7349072435,
+      "track_share": 0.00549412,
+      "zb_numerator_share": 0.01698411,
+      "xb_numerator_share": 0.01448971,
+      "pt_low_gev": 40.0,
+      "pt_high_gev": 10000.0
+    }
+  ]
+}

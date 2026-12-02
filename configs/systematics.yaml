@@ -1,0 +1,34 @@
+# Pilot Inference Checks, Event Bootstrap, and Systematic Sensitivity Settings
+# Note: No untraceable prompt scalar or silent empty-bin default is permitted.
+bootstrap:
+  n_replicas_pilot: 200
+  n_replicas_fast_test: 60
+  seed: 20241127
+  cluster_key: ["run", "lumi", "event"]
+
+sensitivity_variations:
+  measurement_a_radial:
+    - "nominal_fit_ref_0p15_0p40"
+    - "paired_sideband_subtraction"
+    - "alt_ref_0p05_0p40"
+    - "alt_ref_0p40_1p00"
+    - "alt_pointing_cos_0p990"
+    - "parent_pt_eta_reweighted"
+  measurement_b_retention:
+    - "untagged_loose_partner"
+    - "tagged_partner_pass_samejet_raw1p0"
+    - "paired_sideband_subtraction"
+    - "exclude_2024_bpix_fpix_windows"
+
+mc_injection_tests:
+  retention_drop_fraction: 0.06         # Inject 6% drop of eligible host-jet PF links (matches trkEffDown scale)
+  vertex_only_drop_slope_per_cm: 0.012  # Inject pure vertex-level loss with unchanged single-track retention
+  close_pair_correlated_drop: 0.10      # Inject 10% joint pair loss when dR < 0.08
+
+downstream_reference_benchmark:
+  mr44_nominal_drop: 0.03
+  mr44_up_drop: 0.00
+  mr44_down_drop: 0.06
+  mr44_closepair_extra_drop_dr0p1: 0.05
+  target_tracks_csv: ""
+  target_tracks_summary_json: "configs/target_tracks_verified_summary.json"

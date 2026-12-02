@@ -1,0 +1,19 @@
+# OS & Python artifacts
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Large intermediate ROOT ntuples & transient pipeline scratch (keep manifest tracked!)
+.work/*
+!.work/tracking/
+.work/tracking/*
+!.work/tracking/pilot_commands_and_manifest.md
+
+# Local compiled C++ test binaries
+/tmp/
+*.o
+*.so
+*.dylib

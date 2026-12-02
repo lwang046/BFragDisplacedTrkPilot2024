@@ -1,0 +1,36 @@
+# Snakemake workflow for the Refactored 2024 Displaced-Pion Bounded Pilot Study (v4)
+
+SYNTH_OUT = "outputs/tracking/synthetic_validation"
+SYNTH_WORK = ".work/tracking/synthetic_validation"
+
+rule all:
+    input:
+        f"{SYNTH_OUT}/pilot_full_summary.json",
+        f"{SYNTH_OUT}/pilot_cutflow_summary.csv",
+        f"{SYNTH_OUT}/pilot_measurement_a_radial.csv",
+        f"{SYNTH_OUT}/pilot_measurement_b_retention.csv",
+        f"{SYNTH_OUT}/pilot_mc_injection_checks.csv",
+        f"{SYNTH_OUT}/pilot_signal_coverage.csv",
+        f"{SYNTH_OUT}/pilot_k0s_mass_and_sidebands.pdf",
+        f"{SYNTH_OUT}/pilot_measurement_a_radial_double_ratio.pdf",
+        f"{SYNTH_OUT}/pilot_measurement_b_hostjet_retention.pdf",
+        f"{SYNTH_OUT}/pilot_mc_injection_tests.pdf",
+
+rule run_local_pilot_validation:
+    input:
+        samples="configs/samples_2024.yaml",
+        binning="configs/binning_and_cuts.yaml",
+        syst="configs/systematics.yaml",
+    output:
+        summary=f"{SYNTH_OUT}/pilot_full_summary.json",
+        cutflow=f"{SYNTH_OUT}/pilot_cutflow_summary.csv",
+        meas_a=f"{SYNTH_OUT}/pilot_measurement_a_radial.csv",
+        meas_b=f"{SYNTH_OUT}/pilot_measurement_b_retention.csv",
+        inj=f"{SYNTH_OUT}/pilot_mc_injection_checks.csv",
+        cov=f"{SYNTH_OUT}/pilot_signal_coverage.csv",
+        p_mass=f"{SYNTH_OUT}/pilot_k0s_mass_and_sidebands.pdf",
+        p_a=f"{SYNTH_OUT}/pilot_measurement_a_radial_double_ratio.pdf",
+        p_b=f"{SYNTH_OUT}/pilot_measurement_b_hostjet_retention.pdf",
+        p_inj=f"{SYNTH_OUT}/pilot_mc_injection_tests.pdf",
+    shell:
+        "python3 scripts/run_2024_pipeline.py --mode local-inference-validation --out-dir {SYNTH_OUT} --work-dir {SYNTH_WORK}"

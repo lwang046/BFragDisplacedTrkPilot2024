@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cms2024-displaced-trk-eff"
+version = "0.1.0"
+description = "CMS Run 3 (2024) displaced track reconstruction efficiency and Data/MC scale factor measurement for b-jet studies"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.23",
+    "scipy>=1.10",
+    "pyyaml>=6.0",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+hep = [
+    "uproot>=5.0",
+    "awkward>=2.0",
+    "iminuit>=2.20",
+    "correctionlib>=2.3",
+    "mplhep>=0.3",
+]
+dev = [
+    "pytest>=7.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

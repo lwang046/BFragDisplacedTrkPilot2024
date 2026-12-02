@@ -1,0 +1,11 @@
+selection_label,track_count,denominator_count,track_share,zb_numerator_share,xb_numerator_share,observable_caveat
+all_charged_B_descendants_truth_pt_gt_1,42591,42591,1.000000,1.000000,1.000000,Full signal denominator
+benchmark_target_only_pions_abs_eta_lt_2p4,28844,42591,0.677232,0.522945,0.547204,Target reference only: species + |eta|<2.4 ceiling
+benchmark_target_only_pions_truth_pt_1_to_10,23078,42591,0.541852,0.295488,0.330288,Target reference only: truth 1 < pT < 10 GeV
+benchmark_target_only_pions_1_to_10_pf_matched_abs_dxy_lt_1cm,19610,42591,0.460426,0.252711,0.279849,"Target reference only (fixed 1-10 GeV benchmark, independent of whether control sample succeeded)"
+benchmark_target_only_pions_1_to_10_missing_measured_dxy,3467,42591,0.081402,0.042775,0.050437,Target reference only: missing IP in 1-10 GeV
+benchmark_target_only_pions_truth_pt_ge_10,5766,42591,0.135381,0.227457,0.216916,Target reference only: truth pT >= 10 GeV
+measured_control_supported_1d_pt_slice,19610,42591,0.460426,0.252711,0.279849,Candidate 1D-supported target domain up to 10 GeV (uses truth pT & unexcluded-partner nearest_pf_dr; requires jointly populated 4D real-control cells before claiming 4D coverage)
+non_pion_or_eta_ge_2p4_descendants,13747,42591,0.322768,0.477055,0.452796,Intrinsically uncovered by K0s -> pi+pi-
+signal_tracks_in_2024_bpix_or_fpix_windows,932,42591,0.021883,0.021286,0.020987,2024 CMS-DP-2025-026 affected pixel footprint
+signal_tracks_missing_nearest_pf_dr,6786,42591,0.159329,0.154386,0.159731,Missing reconstructed PF neighbour in signal table

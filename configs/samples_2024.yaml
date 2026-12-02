@@ -1,0 +1,73 @@
+# Bounded 2024 Pilot Configuration — Grounded in verified CMSSW_15_0_6 & MR !44 (67211db0)
+# Note: External K0sAnalysisRun3 values are treated as unverified hypotheses and must be checked via DAS/EDM provenance.
+pilot_scope:
+  mode: "bounded_pilot"
+  max_events_initial_smoke: 10000
+  cmssw_release: "CMSSW_15_0_6"
+  scram_arch: "el9_amd64_gcc12"
+  reference_bfrag_mr: "https://gitlab.cern.ch/cms-latvia/long-ex-top-mass/-/merge_requests/44"
+  reference_bfrag_commit: "67211db0cf516cc0142097f2b8ff97661a92bc64"
+
+campaign:
+  year: 2024
+  sqrt_s_tev: 13.6
+  pilot_era: "Run2024D"
+  lumi_status: "unverified_pending_brilcalc_on_selected_files"
+  global_tags:
+    data: "auto:run3_data"
+    mc: "auto:phase1_2024_realistic"
+  golden_json: "/eos/user/c/cmsdqm/www/CAF/certification/Collisions24/Cert_Collisions2024_378981_386951_Golden.json"
+
+# 2024 tracker issue windows from CMS-DP-2025-026 (track-level coordinates)
+detector_windows_2024:
+  bpix_affected:
+    eta_range: [-1.5, -0.2]
+    phi_range: [-1.1, -0.9]
+  fpix_affected_from_run_382795:
+    eta_max: -1.4
+    phi_min: 2.5
+    transition_run: 382795
+
+triggers:
+  zmumu_pilot:
+    - "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8_v"
+    - "HLT_IsoMu24_v"
+
+met_filters:
+  - "Flag_goodVertices"
+  - "Flag_globalSuperTightHalo2016Filter"
+  - "Flag_EcalDeadCellTriggerPrimitiveFilter"
+  - "Flag_BadPFMuonFilter"
+  - "Flag_BadPFMuonDzFilter"
+  - "Flag_hfNoisyHitsFilter"
+  - "Flag_eeBadScFilter"
+
+# Candidate single-era pilot datasets — verify exact reprocessing/tier compatibility on lxplus DAS before running!
+pilot_datasets:
+  data_muon0_candidates:
+    das_candidates:
+      - "/Muon0/Run2024D-2024CDEReprocessing-v1/MINIAOD"
+      - "/Muon0/Run2024D-PromptReco-v1/MINIAOD"
+    verification_status: "verify_via_dasgoclient_and_edmProvDump"
+    stream_priority: 1
+  data_muon1_candidates:
+    das_candidates:
+      - "/Muon1/Run2024D-2024CDEReprocessing-v1/MINIAOD"
+      - "/Muon1/Run2024D-PromptReco-v1/MINIAOD"
+    verification_status: "verify_via_dasgoclient_and_edmProvDump"
+    stream_priority: 2
+  mc_dy_inclusive_candidates:
+    das_candidates:
+      - "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-*/MINIAODSIM"
+      - "/DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-*/MINIAODSIM"
+    verification_status: "verify_non_empty_in_das_and_genXsecAnalyzer"
+  mc_ttbar_verified_eos:
+    das: "/TTto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2_ext1-v2/MINIAODSIM"
+    verified_eos_files_from_inventory:
+      - "00c5b8bd-6eea-4d71-9823-6ed94129ac85.root"
+      - "11499ac8-1123-4f4d-9823-cae1d7087cb5.root"
+    verification_status: "verified_in_input_branch_inventory_cmssw_15_0_6"
+
+jsonpog_2024:
+  pileup_json: "/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/LUM/2024_Summer24/puWeights.json.gz"
+  require_explicit_pu_file_for_production: true

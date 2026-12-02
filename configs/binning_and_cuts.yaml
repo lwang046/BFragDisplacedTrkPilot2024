@@ -1,0 +1,129 @@
+# Pilot Object Selections, Host-Jet Rules, Working Points (MR !44 Aligned), and Coarse Bins
+constants:
+  z_mass_gev: 91.1876
+  k0s_mass_gev: 0.497611
+  k0s_ctau_cm: 2.6844
+  lambda_mass_gev: 1.115683
+  pion_mass_gev: 0.13957039
+  proton_mass_gev: 0.93827208
+  electron_mass_gev: 0.00051099895
+
+cms_tracker_geometry_cm:
+  beampipe_radius: 2.2
+  bpix_layers_2024: [2.9, 6.8, 10.9, 16.0]
+
+event_selection:
+  primary_vertex:
+    min_ndof: 4.0
+    max_abs_z_cm: 24.0
+    max_rho_cm: 2.0
+  zmumu:
+    n_muons_exact: 2
+    opposite_charge: true
+    muon_id: "TightID"          # MediumID boolean also stored for AN-20-111 comparison
+    max_pf_rel_iso04: 0.15
+    max_abs_eta: 2.4
+    min_pt_lead_gev: 26.0
+    min_pt_sublead_gev: 15.0
+    z_mass_window_nominal_gev: 10.0
+    z_mass_window_ntuple_gev: 15.0
+    save_zero_candidate_z_events: true
+
+jet_selection:
+  collection: "slimmedJetsPuppi"
+  min_pt_gev: 30.0
+  max_pt_gev: 300.0
+  max_abs_eta: 2.0
+  lepton_clean_dr: 0.4
+  host_jet_cone_dr: 0.4
+  isolated_out_of_jet_min_dr_jet20: 0.6
+  btagging_veto:
+    primary_upart_tags: ["pfUnifiedParticleTransformerAK4DiscriminatorsJetTags:BvsAll"]
+    upart_medium_wp: 0.1272
+    upart_loose_wp: 0.0246
+    fallback_deepjet_tags:
+      - "pfDeepFlavourJetTags:probb"
+      - "pfDeepFlavourJetTags:probbb"
+      - "pfDeepFlavourJetTags:problepb"
+    deepjet_loose_wp: 0.0494
+    fail_closed_on_missing_tag: true
+
+v0_reconstruction:
+  loose_track_pool:
+    collections: ["packedPFCandidates", "lostTracks"]
+    require_loose_quality: true
+    max_norm_chi2: 5.0
+    min_valid_hits: 6
+    min_pt_raw_gev: 0.50
+    max_abs_eta: 2.40
+    min_dxy_sig: 0.0
+    lepton_veto_dr: 0.01
+  pair_prefilter:
+    enable_fast_circle_default: false   # Disabled until verified on same events via auditFastFilter=True
+    audit_fast_circle_in_pilot: true
+    max_rphi_dca_cm: 0.20
+    max_pca_radius_2d_cm: 60.0
+    max_pca_abs_z_cm: 150.0
+  kalman_vertex:
+    fix_track_covariance: true
+    use_transient_vertex_refit: true
+    max_vtx_norm_chi2_nominal: 5.0
+    max_vtx_norm_chi2_ntuple: 7.0
+    min_cos_pointing_2d_nominal: 0.998
+    min_cos_pointing_2d_alt: 0.990
+    photon_conversion_veto:
+      max_ee_mass_gev: 0.050
+      max_abs_delta_cot_theta: 0.05
+    mass_hypothesis_competition: true   # Keep candidate as Ks iff |m_pipi - mKs| < min(|m_ppi - mLam|, |m_pip - mLam|)
+    k0s_mass_window_gev: [0.430, 0.565]
+    sideband_paired_windows_gev:
+      signal_halfwidth: 0.012           # +-12 MeV around 497.611 MeV
+      sideband_inner_offset: 0.018      # [18, 42] MeV on both sides (exact width = 24 MeV = signal width)
+      sideband_outer_offset: 0.042
+
+# Stage-B Working Points — Primary aligned with audited MR !44 (67211db0)
+working_points:
+  WP_SameJet_Raw1p0:
+    primary_for_bfrag: true
+    description: "Charged PF constituent of the SAME geometrically assigned host jet with raw PF pT > 1.0 GeV and |eta| < 2.4 (MR !44 gate; puppiWeight retained for momentum sum)"
+    min_probe_raw_pt_gev: 1.00
+    max_probe_abs_eta: 2.40
+    require_packed_pf: true
+    require_same_host_jet: true
+  WP_SameJet_Puppi1p0_Aux:
+    primary_for_bfrag: false
+    description: "Auxiliary check adding pt_raw * puppiWeight >= 1.0 GeV on top of WP_SameJet_Raw1p0"
+    min_probe_raw_pt_gev: 1.00
+    min_puppi_pt_gev: 1.00
+    max_probe_abs_eta: 2.40
+    require_packed_pf: true
+    require_same_host_jet: true
+  WP_SameJet_Raw0p5_Aux:
+    primary_for_bfrag: false
+    description: "Auxiliary check extending raw PF threshold down to 0.5 GeV in same host jet"
+    min_probe_raw_pt_gev: 0.50
+    max_probe_abs_eta: 2.40
+    require_packed_pf: true
+    require_same_host_jet: true
+
+pilot_binning:
+  # Measurement A: Candidate-level PV->SV transverse decay-length bins [cm] (coarse pilot + sub-ref bin visible)
+  r_pv_2d_edges_cm: [0.05, 0.15, 0.40, 1.00, 2.90, 6.80, 16.00, 30.00]
+  reference_r_bin_index: 1              # [0.15, 0.40) cm; [0.05, 0.15) cm explicitly displayed alongside
+
+  # Parent K0s kinematic bins for reweighting / stratification checks
+  parent_pt_edges_gev: [1.5, 3.0, 6.0, 12.0, 50.0]
+  parent_abseta_edges: [0.0, 1.0, 2.4]
+
+  # Measurement B: Daughter coordinates matched directly to target_coverage.csv!
+  daughter_pt_edges_gev: [1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 40.0]
+  daughter_abseta_edges: [0.0, 0.8, 1.3, 1.7, 2.4]
+  daughter_abs_dxy_edges_cm: [0.00, 0.01, 0.03, 0.06, 0.10, 0.20, 0.50, 1.00]
+  third_track_dr_edges: [0.00, 0.02, 0.05, 0.10, 0.20, 0.40]
+  partner_dr_edges: [0.00, 0.05, 0.10, 0.20, 0.50, 1.50]
+
+validity_gates:
+  min_raw_candidates_per_bin: 25
+  min_fitted_signal_per_bin: 15.0
+  min_fail_candidates_for_retention: 5
+  max_rel_stat_error_supported: 0.25
