@@ -125,13 +125,17 @@ python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
   --work-dir "$PILOT_EOS_OUT/pipeline_work" \
   --n-bootstrap 100
 
-## 3. Production CRAB3 Template Generation (Smoke-Verified FastCirclePreFilter + Separate Data RECO / MC PAT)
-# Empirical yield scaling from Run2024D + Summer24 DYto2Mu smoke (~0.023 clean in-jet Ks per Z -> ~50k-100k Zs,
-# i.e. ~2M-4M raw Muon0+Muon1 events needed to populate multi-bin Fail yields above min_fail_z=2.5).
-# FastCirclePreFilter was empirically validated at 98.82% (Data) vs 98.86% (MC) retention and cuts CPU ~8-10x.
-python3 "$PILOT_REPO/cmssw_ntuplizer/crab/submit_crab_2024.py" \
-  --storage-site "<VERIFIED_T2_SITE>" \
-  --out-lfn "/store/user/$USER/DisplacedTrkPilot_Run2024D_v8" \
-  --max-events-per-job -1 \
-  --total-units 250
+## 3. Production CRAB3 Submission & Monitoring (`T2_CH_CERN`, `/store/user/lowang/DisplacedTrkPilot_Run2024D_v8`)
+# Verified on lxplus9120 / lxplus995 (2026-12-03):
+#   - crab checkwrite --site=T2_CH_CERN -> Success: Able to write in /store/user/lowang on site T2_CH_CERN
+#   - 1,000-event real DY MC cmsRun benchmark: 147.01s CPU (unfiltered) -> 42.52s CPU (FastCirclePreFilter=True + minV0LxySigNtuple=2.0, 3.46x faster)
+#   - Submitted tasks (persistent AFS workArea: /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/crab_tasks):
+#       1. 261203_054434:lowang_crab_DispTrkPilot24_Run2024D_Muon0 (300 lumis, 20 lumis/job = 15 jobs)
+#       2. 261203_054439:lowang_crab_DispTrkPilot24_Run2024D_Muon1 (300 lumis, 20 lumis/job = 15 jobs)
+#       3. 261203_054446:lowang_crab_DispTrkPilot24_Summer24_DY_Incl (25 files, 1 file/job = 25 jobs)
+export X509_USER_PROXY=/afs/cern.ch/user/l/lowang/private/proxy/x509up
+source /cvmfs/cms.cern.ch/common/crab-setup.sh
+for d in /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/crab_tasks/crab_DispTrkPilot24_*; do
+  crab status -d "$d"
+done
 ```

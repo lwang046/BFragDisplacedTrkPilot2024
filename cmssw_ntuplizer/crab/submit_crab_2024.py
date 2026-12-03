@@ -38,11 +38,12 @@ def render_crab_cfg(
     enable_fast_circle: bool = True,
     min_lxy_sig_ntuple: float = 2.0,
     max_events_per_job: int = 10000,
+    units_per_job_override: int = 0,
 ) -> str:
     if max_units_pilot <= 0:
         raise ValueError(f"Bounded pilot requires max_units_pilot > 0, got {max_units_pilot}.")
     splitting = "FileBased" if is_mc else "LumiBased"
-    units_per_job = 1 if is_mc else 20
+    units_per_job = units_per_job_override if units_per_job_override > 0 else (1 if is_mc else 20)
     lumi_line = "" if is_mc else f'config.Data.lumiMask = "{golden_json}"'
     unbounded_flag = "True" if max_events_per_job <= 0 else "False"
     return f'''from CRABClient.UserUtilities import config
@@ -94,12 +95,18 @@ def main() -> None:
     parser.add_argument("--disable-fast-circle", action="store_true", help="Disable smoke-verified FastCirclePreFilter in CRAB jobs")
     parser.add_argument("--min-lxy-sig-ntuple", type=float, default=2.0, help="Mild ntuple-level V0 Lxy/sigma pre-cut for CRAB jobs")
     parser.add_argument("--max-events-per-job", type=int, default=10000, help="Per-job maxEvents (10000 pilot default; pass -1 for full lumis/files)")
-    parser.add_argument("--total-units", type=int, default=5, help="Positive CRAB units cap (> 0; LumiBased for data, FileBased for MC)")
+    parser.add_argument("--total-units", type=int, default=5, help="Positive CRAB units cap (> 0; fallback for both data and MC)")
+    parser.add_argument("--total-units-data", type=int, default=0, help="Optional separate LumiBased totalUnits cap for Muon0/Muon1 data")
+    parser.add_argument("--total-units-mc", type=int, default=0, help="Optional separate FileBased totalUnits cap for Summer24 DY MC")
+    parser.add_argument("--data-units-per-job", type=int, default=20, help="Lumisections per CRAB job for data (default 20)")
+    parser.add_argument("--mc-units-per-job", type=int, default=1, help="Files per CRAB job for MC (default 1)")
     parser.add_argument("--submit", action="store_true", help="Submit generated configs (requires verified datasets, site, out-lfn, and user approval)")
     args = parser.parse_args()
 
-    if args.total_units <= 0:
-        raise ValueError(f"--total-units must be strictly positive for a bounded pilot (got {args.total_units}).")
+    units_data = args.total_units_data if args.total_units_data > 0 else args.total_units
+    units_mc = args.total_units_mc if args.total_units_mc > 0 else args.total_units
+    if units_data <= 0 or units_mc <= 0:
+        raise ValueError(f"CRAB total units must be strictly positive (data={units_data}, mc={units_mc}).")
     met_data = str(args.met_process).strip() or str(args.met_process_data).strip()
     met_mc = str(args.met_process).strip() or str(args.met_process_mc).strip()
     if not met_data or not met_mc:
@@ -136,13 +143,16 @@ def main() -> None:
     for tag, (ds, is_mc) in datasets.items():
         cfg_file = out_dir / f"crab_pilot_{tag}.py"
         proc_met = met_mc if is_mc else met_data
+        t_units = units_mc if is_mc else units_data
+        u_per_job = args.mc_units_per_job if is_mc else args.data_units_per_job
         cfg_file.write_text(
             render_crab_cfg(
                 f"DispTrkPilot24_{tag}", ds, is_mc, site, args.out_lfn,
-                args.golden_json, pset_path, args.total_units, proc_met,
+                args.golden_json, pset_path, t_units, proc_met,
                 enable_fast_circle=(not args.disable_fast_circle),
                 min_lxy_sig_ntuple=args.min_lxy_sig_ntuple,
                 max_events_per_job=args.max_events_per_job,
+                units_per_job_override=u_per_job,
             ),
             encoding="utf-8",
         )

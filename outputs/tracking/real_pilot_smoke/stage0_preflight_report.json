@@ -16,7 +16,7 @@
       "input_lumis_total": 8,
       "input_lumis_certified": 8,
       "observed_hlt_menus": {
-        "<cppyy.gbl.edm.Hash<1> object at 0x1acda510>": {
+        "pset_4383684be2c228e611ad484fb42bcd56_menu_sha256_7949c37b39863c9a": {
           "events": 50,
           "n_paths_in_menu": 809,
           "matched_hlt_paths": [
@@ -51,7 +51,7 @@
       "input_lumis_total": 26,
       "input_lumis_certified": 26,
       "observed_hlt_menus": {
-        "<cppyy.gbl.edm.Hash<1> object at 0x1b55ee40>": {
+        "pset_4383684be2c228e611ad484fb42bcd56_menu_sha256_7949c37b39863c9a": {
           "events": 50,
           "n_paths_in_menu": 809,
           "matched_hlt_paths": [
@@ -86,7 +86,7 @@
       "input_lumis_total": null,
       "input_lumis_certified": null,
       "observed_hlt_menus": {
-        "<cppyy.gbl.edm.Hash<1> object at 0x1ea6f2d0>": {
+        "pset_ec3396c5d6c936f116336633d464aa96_menu_sha256_a0780771ddf4c373": {
           "events": 50,
           "n_paths_in_menu": 868,
           "matched_hlt_paths": [
