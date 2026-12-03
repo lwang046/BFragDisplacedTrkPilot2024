@@ -92,7 +92,7 @@ def plot_k0s_mass_and_sidebands(
     h_all = ROOT.TH1D("h_ks_injet", ";m(#pi^{+}#pi^{-}) [GeV];Candidates / 2.5 MeV", 54, 0.430, 0.565)
     for m in injet_masses_data:
         h_all.Fill(float(m))
-    ymax = max(h_all.GetMaximum() * 1.32, 10.0)
+    ymax = max(h_all.GetMaximum() * 1.68, 10.0)
     h_all.SetMinimum(0.0)
     h_all.SetMaximum(ymax)
     h_all.SetLineColor(ROOT.kBlack)
@@ -103,22 +103,22 @@ def plot_k0s_mass_and_sidebands(
     h_all.Draw("HIST")
 
     m0 = 0.497611
-    b_sig = ROOT.TBox(m0 - 0.012, 0.0, m0 + 0.012, ymax * 0.88)
+    b_sig = ROOT.TBox(m0 - 0.012, 0.0, m0 + 0.012, ymax * 0.70)
     b_sig.SetFillColorAlpha(ROOT.kAzure - 9, 0.35)
     b_sig.Draw("SAME")
-    b_sbl = ROOT.TBox(m0 - 0.042, 0.0, m0 - 0.018, ymax * 0.88)
+    b_sbl = ROOT.TBox(m0 - 0.042, 0.0, m0 - 0.018, ymax * 0.70)
     b_sbl.SetFillColorAlpha(ROOT.kOrange - 9, 0.40)
     b_sbl.Draw("SAME")
-    b_sbr = ROOT.TBox(m0 + 0.018, 0.0, m0 + 0.042, ymax * 0.88)
+    b_sbr = ROOT.TBox(m0 + 0.018, 0.0, m0 + 0.042, ymax * 0.70)
     b_sbr.SetFillColorAlpha(ROOT.kOrange - 9, 0.40)
     b_sbr.Draw("SAME")
     h_all.Draw("HIST SAME")
     h_all.Draw("E1 SAME")
 
-    leg1 = ROOT.TLegend(0.50, 0.68, 0.92, 0.87)
+    leg1 = ROOT.TLegend(0.45, 0.69, 0.92, 0.87)
     leg1.SetBorderSize(0)
     leg1.SetFillStyle(0)
-    leg1.SetTextSize(0.033)
+    leg1.SetTextSize(0.030)
     leg1.AddEntry(h_all, "In-jet K_{S}^{0} candidates", "le")
     leg1.AddEntry(b_sig, "Peak window (#pm12 MeV)", "f")
     leg1.AddEntry(b_sbl, "Paired sidebands [18,42] MeV", "f")
@@ -147,10 +147,10 @@ def plot_k0s_mass_and_sidebands(
 
     h_pass.Draw("HIST")
     h_fail.Draw("HIST SAME")
-    leg2 = ROOT.TLegend(0.45, 0.70, 0.93, 0.87)
+    leg2 = ROOT.TLegend(0.36, 0.71, 0.90, 0.87)
     leg2.SetBorderSize(0)
     leg2.SetFillStyle(0)
-    leg2.SetTextSize(0.032)
+    leg2.SetTextSize(0.030)
     leg2.AddEntry(h_pass, "Pass: same host-jet PF (p_{T}^{raw} > 1 GeV)", "l")
     leg2.AddEntry(h_fail, "Fail: lostTrack or non-member", "l")
     leg2.Draw()
@@ -203,7 +203,7 @@ def plot_measurement_a_radial(
 
     pad_top.cd()
     h_m.SetMinimum(2e-3)
-    h_m.SetMaximum(max(h_m.GetMaximum(), h_d.GetMaximum(), 0.02) * 5.0)
+    h_m.SetMaximum(max(h_m.GetMaximum(), h_d.GetMaximum(), 0.02) * 24.0)
     h_m.SetLineColor(ROOT.kAzure + 2)
     h_m.SetFillColorAlpha(ROOT.kAzure - 9, 0.30)
     h_m.SetLineWidth(2)
@@ -237,8 +237,8 @@ def plot_measurement_a_radial(
     # Bottom pad: D(r) double ratio with true gaps in unsupported bins!
     pad_bot.cd()
     h_frame_b = ROOT.TH1D("h_dr_frame", ";PV-to-decay transverse distance r_{PV} [cm];D(r) double ratio", nb, edges_arr)
-    h_frame_b.SetMinimum(0.70)
-    h_frame_b.SetMaximum(1.38)
+    h_frame_b.SetMinimum(0.66)
+    h_frame_b.SetMaximum(1.52)
     h_frame_b.GetXaxis().SetTitleSize(0.088)
     h_frame_b.GetXaxis().SetLabelSize(0.078)
     h_frame_b.GetXaxis().SetMoreLogLabels(1)
@@ -430,24 +430,24 @@ def plot_mc_injection_suite(
     import ROOT  # type: ignore
 
     _setup_cms_style(ROOT)
-    c = ROOT.TCanvas("c_inj", "", 980, 580)
-    c.SetMargin(0.14, 0.04, 0.17, 0.12)
+    c = ROOT.TCanvas("c_inj", "", 1020, 620)
+    c.SetMargin(0.13, 0.04, 0.17, 0.12)
     keep_alive: list[Any] = []
 
-    h_frame = ROOT.TH1D("h_inj_frame", ";;Ratio (Injected Held-Out / Baseline or Reference MC)", 9, 0.0, 9.0)
+    h_frame = ROOT.TH1D("h_inj_frame", ";;Ratio (Injected / Baseline)", 9, 0.0, 9.0)
     labels = [
-        "Inj1: B(f)", "Inj1: A(r#geq1)", "Inj1: Pair<0.15",
-        "Inj2: B(f)", "Inj2: A(r#geq1)", "Inj2: Pair<0.15",
-        "Inj3: B(f)", "Inj3: A(r#geq1)", "Inj3: Pair<0.15",
+        "Inj1: B(f)", "Inj1: A(r#geq2.9)", "Inj1: Pair<0.15",
+        "Inj2: B(f)", "Inj2: A(r#geq2.9)", "Inj2: Pair<0.15",
+        "Inj3: B(f)", "Inj3: A(r#geq2.9)", "Inj3: Pair<0.15",
     ]
     for i, lb in enumerate(labels):
         h_frame.GetXaxis().SetBinLabel(i + 1, lb)
 
     h_frame.SetMinimum(0.60)
     h_frame.SetMaximum(1.26)
-    h_frame.GetXaxis().SetLabelSize(0.040)
-    h_frame.GetYaxis().SetTitleSize(0.043)
-    h_frame.GetYaxis().SetTitleOffset(1.25)
+    h_frame.GetXaxis().SetLabelSize(0.038)
+    h_frame.GetYaxis().SetTitleSize(0.045)
+    h_frame.GetYaxis().SetTitleOffset(1.15)
     h_frame.Draw("AXIS")
 
     h_exp = ROOT.TH1D("h_inj_exp", "", 9, 0.0, 9.0)
@@ -516,7 +516,7 @@ def plot_mc_injection_suite(
     txt.SetTextFont(42)
     txt.SetTextSize(0.029)
     txt.DrawLatex(0.16, 0.21, "Inj 1: -6% PF link")
-    txt.DrawLatex(0.44, 0.21, "Inj 2: -14% V0 vtx (r#geq1 cm)")
+    txt.DrawLatex(0.42, 0.21, "Inj 2: -14% V0 vtx (r#geq2.9 cm)")
     txt.DrawLatex(0.70, 0.21, "Inj 3: -15% close pair (#DeltaR<0.15)")
 
     keep_alive.extend([h_frame, h_exp, h_unp, g_pair, ul, leg, txt, _draw_cms_banner(ROOT, c, subtitle)])
