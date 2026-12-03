@@ -1,0 +1,8 @@
+bin_index,r_min_cm,r_max_cm,valid,status,valid_boot_fraction,raw_data,raw_mc,y_data,y_mc,double_ratio,double_ratio_analytic_err,double_ratio_boot_err,double_ratio_paired_sideband,double_ratio_alt_pointing_0p990,double_ratio_parent_reweighted,double_ratio_alt_ref_0p40_1p00
+0,0.050,0.150,False,"insufficient_data(d:underpopulated,m:ok)|boot_valid_frac=0.00",0.000000,0,14,,0.000842,,,,,,,
+1,0.150,0.400,False,"insufficient_data(d:ok,m:ok)|boot_valid_frac=0.00",0.000000,20,183,13.250176,6.470876,,,,,,,
+2,0.400,1.000,True,ok,0.958333,68,504,51.849040,19.036950,1.113049,0.253494,0.248623,1.158411,1.088947,1.105008,1.000000
+3,1.000,2.900,True,reference_bin,1.000000,164,1432,136.231974,55.673709,1.000000,0.000000,0.000000,1.000000,1.000000,1.000000,0.898433
+4,2.900,6.800,True,ok,1.000000,229,1859,182.001697,78.597214,0.946323,0.146416,0.164630,0.914727,0.879090,0.948808,0.850207
+5,6.800,16.000,True,ok,1.000000,178,1558,105.718030,53.554301,0.806726,0.144690,0.158066,0.847686,0.753528,0.809130,0.724789
+6,16.000,30.000,False,rel_err_exceeds_gate|boot_valid_frac=0.42,0.425000,105,901,55.008368,20.513625,,,,,,,

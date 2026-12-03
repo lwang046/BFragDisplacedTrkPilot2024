@@ -28,15 +28,21 @@ from src.utils.config_loader import PilotGrid
 class EventClusterIndexer:
     """Pre-indexes a PilotSampleData by event_idx once for O(N_ev + N_cand) vectorized resampling."""
 
-    def __init__(self, sample: PilotSampleData, event_weights: np.ndarray) -> None:
+    def __init__(self, sample: PilotSampleData, event_weights: np.ndarray, in_jet_k0s_only: bool = True) -> None:
         self.sample = sample
         self.event_weights = np.asarray(event_weights, dtype=np.float64)
         self.n_events = len(sample.events["run"])
 
-        eidx = sample.candidates["event_idx"]
+        cands = sample.candidates
+        eidx = cands["event_idx"]
+        if in_jet_k0s_only and len(eidx) > 0:
+            keep = (cands["v0_type"] == 1) & (cands["v0_jetIdx"] >= 0)
+            cands = {k: v[keep] for k, v in cands.items()}
+            eidx = cands["event_idx"]
+
         if len(eidx) > 0 and self.n_events > 0:
             order = np.argsort(eidx, kind="mergesort")
-            self.sorted_cands = {k: v[order] for k, v in sample.candidates.items()}
+            self.sorted_cands = {k: v[order] for k, v in cands.items()}
             sorted_e = self.sorted_cands["event_idx"]
             ev_range = np.arange(self.n_events, dtype=np.int64)
             self.starts = np.searchsorted(sorted_e, ev_range, side="left")

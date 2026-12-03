@@ -144,4 +144,20 @@ source /cvmfs/cms.cern.ch/common/crab-setup.sh
 for d in /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/crab_tasks/crab_DispTrkPilot24_*; do
   crab status -d "$d"
 done
+
+# 4. Merge verified CRAB shards via hadd + atomic xrdcp into /eos/user/l/lowang/displaced_trk_pilot_v8_crab/
+#    (Completed 2026-12-03: 15/15 Muon0 = 159 MB [36,720 Zs], 16/16 Muon1 = 132 MB [34,625 Zs], 25/25 DY MC = 1.42 GB [301,346 Zs])
+export EOS_CRAB=/eos/user/l/lowang/displaced_trk_pilot_v8_crab
+PYTHONPATH="$PILOT_REPO" python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
+  --mode real-pilot \
+  --stage0-report "/eos/user/l/lowang/displaced_trk_pilot_v7_smoke/stage0_preflight_report.json" \
+  --muon0-root "$EOS_CRAB/crab_run2024d_muon0_merged.root" \
+  --muon1-root "$EOS_CRAB/crab_run2024d_muon1_merged.root" \
+  --dy-mc-root "$EOS_CRAB/crab_summer24_dy_merged.root" \
+  --golden-json "$GOLDEN" \
+  --pu-json "$PU_JSON" \
+  --pu-key Collisions24_D_goldenJSON \
+  --out-dir "$EOS_CRAB/real_pilot_outputs" \
+  --work-dir "$EOS_CRAB/pipeline_work" \
+  --n-bootstrap 120
 ```

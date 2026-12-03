@@ -124,6 +124,92 @@ def default_vtx_pair_audit() -> dict[str, float]:
     }
 
 
+_CPP_LOADER_READY = False
+
+
+def _ensure_cpp_bulk_loader(ROOT: Any) -> None:
+    global _CPP_LOADER_READY
+    if _CPP_LOADER_READY:
+        return
+    ROOT.gInterpreter.Declare(
+        r"""
+        #ifndef DISPLACED_PILOT_BULK_LOADER_H
+        #define DISPLACED_PILOT_BULK_LOADER_H
+        #include <cstdint>
+        #include <stdexcept>
+        #include <string>
+        #include <vector>
+        #include "TTree.h"
+
+        namespace pilot_io {
+        struct FlatCandBuffers {
+          std::vector<int64_t> event_idx;
+          std::vector<std::vector<int32_t>> i32_cols;
+          std::vector<std::vector<uint8_t>> u8_cols;
+          std::vector<std::vector<float>> f32_cols;
+        };
+
+        inline void load_cand_vectors(
+            TTree* tree,
+            const std::vector<std::string>& i32_names,
+            const std::vector<std::string>& bool_names,
+            const std::vector<std::string>& f32_names,
+            FlatCandBuffers& out) {
+          const Long64_t n = tree->GetEntries();
+          out.event_idx.clear();
+          out.i32_cols.assign(i32_names.size(), {});
+          out.u8_cols.assign(bool_names.size(), {});
+          out.f32_cols.assign(f32_names.size(), {});
+
+          std::vector<std::vector<int>*> p_i32(i32_names.size(), nullptr);
+          std::vector<std::vector<bool>*> p_b(bool_names.size(), nullptr);
+          std::vector<std::vector<float>*> p_f(f32_names.size(), nullptr);
+
+          tree->SetBranchStatus("*", 0);
+          for (size_t j = 0; j < i32_names.size(); ++j) {
+            tree->SetBranchStatus(i32_names[j].c_str(), 1);
+            tree->SetBranchAddress(i32_names[j].c_str(), &p_i32[j]);
+          }
+          for (size_t j = 0; j < bool_names.size(); ++j) {
+            tree->SetBranchStatus(bool_names[j].c_str(), 1);
+            tree->SetBranchAddress(bool_names[j].c_str(), &p_b[j]);
+          }
+          for (size_t j = 0; j < f32_names.size(); ++j) {
+            tree->SetBranchStatus(f32_names[j].c_str(), 1);
+            tree->SetBranchAddress(f32_names[j].c_str(), &p_f[j]);
+          }
+
+          for (Long64_t e = 0; e < n; ++e) {
+            tree->GetEntry(e);
+            const size_t nc = p_i32[0]->size();
+            out.event_idx.insert(out.event_idx.end(), nc, static_cast<int64_t>(e));
+            for (size_t j = 0; j < i32_names.size(); ++j) {
+              if (p_i32[j]->size() != nc) throw std::runtime_error("Mismatched int vector branch length: " + i32_names[j]);
+              out.i32_cols[j].insert(out.i32_cols[j].end(), p_i32[j]->begin(), p_i32[j]->end());
+            }
+            for (size_t j = 0; j < bool_names.size(); ++j) {
+              if (p_b[j]->size() != nc) throw std::runtime_error("Mismatched bool vector branch length: " + bool_names[j]);
+              auto& dst = out.u8_cols[j];
+              const auto& src = *p_b[j];
+              const size_t old_sz = dst.size();
+              dst.resize(old_sz + nc);
+              for (size_t k = 0; k < nc; ++k) dst[old_sz + k] = src[k] ? 1 : 0;
+            }
+            for (size_t j = 0; j < f32_names.size(); ++j) {
+              if (p_f[j]->size() != nc) throw std::runtime_error("Mismatched float vector branch length: " + f32_names[j]);
+              out.f32_cols[j].insert(out.f32_cols[j].end(), p_f[j]->begin(), p_f[j]->end());
+            }
+          }
+          tree->ResetBranchAddresses();
+          tree->SetBranchStatus("*", 1);
+        }
+        }
+        #endif
+        """
+    )
+    _CPP_LOADER_READY = True
+
+
 def _dedup_run_lumi_pairs(pairs: np.ndarray) -> np.ndarray:
     arr = np.asarray(pairs, dtype=np.uint32)
     if arr.size == 0:
@@ -673,10 +759,6 @@ def load_pilot_ntuple_root(
         t_lum = f.Get(f"{prefix}VisitedLumis")
         if require_v6_audits and not t_lum:
             raise KeyError(f"Missing required pre-trigger lumi inventory TTree '{prefix}VisitedLumis' in {p}")
-        vis_pairs: list[tuple[int, int]] = []
-        if t_lum:
-            for lrow in t_lum:
-                vis_pairs.append((int(lrow.run), int(lrow.luminosityBlock)))
 
         tree = f.Get(f"{prefix}Events")
         ev_branch_map = {k: ("luminosityBlock" if k == "lumi" else k) for k in EVENT_COLS}
@@ -684,47 +766,93 @@ def load_pilot_ntuple_root(
             if not tree.GetBranch(br_name):
                 raise KeyError(f"Missing required TTree branch '{br_name}' in {p}")
 
-        ev_buf: dict[str, list[Any]] = {k: [] for k in EVENT_COLS}
-        cand_buf: dict[str, list[Any]] = {k: [] for k in CAND_COLS}
+        n_entries = int(tree.GetEntries())
+        used_fast_cpp = False
+        if n_entries >= 500:
+            _ensure_cpp_bulk_loader(ROOT)
+            if t_lum and int(t_lum.GetEntries()) > 0:
+                lum_raw = ROOT.RDataFrame(t_lum).AsNumpy(["run", "luminosityBlock"])
+                vis_np = _dedup_run_lumi_pairs(np.column_stack([lum_raw["run"], lum_raw["luminosityBlock"]]))
+            else:
+                vis_np = np.zeros((0, 2), dtype=np.uint32)
 
-        ev_int_cols = _UINT32_EVENT_COLS | _UINT64_EVENT_COLS | _INT32_EVENT_COLS
-        for eidx, row in enumerate(tree):
-            for py_col, br_name in ev_branch_map.items():
-                raw_v = getattr(row, br_name)
-                if py_col in _BOOL_EVENT_COLS:
-                    ev_buf[py_col].append(bool(raw_v))
-                elif py_col in ev_int_cols:
-                    ev_buf[py_col].append(int(raw_v))
-                else:
-                    ev_buf[py_col].append(float(raw_v))
+            ev_raw = ROOT.RDataFrame(tree).AsNumpy(list(ev_branch_map.values()))
+            events_np = {
+                py_col: np.asarray(ev_raw[br_name], dtype=event_col_dtype(py_col))
+                for py_col, br_name in ev_branch_map.items()
+            }
 
-            nc = len(row.v0_type)
-            cand_vecs = {}
-            for col in CAND_COLS[1:]:
-                v_obj = getattr(row, col)
-                if len(v_obj) != nc:
-                    raise ValueError(
-                        f"Mismatched candidate vector length for branch '{col}' at event {eidx}: "
-                        f"expected {nc}, got {len(v_obj)}"
-                    )
-                cand_vecs[col] = v_obj
+            i32_cols = [c for c in CAND_COLS[1:] if (not c.startswith(_BOOL_CAND_PREFIXES)) and (c in _INT_CAND_COLS)]
+            bool_cols = [c for c in CAND_COLS[1:] if c.startswith(_BOOL_CAND_PREFIXES)]
+            f32_cols = [c for c in CAND_COLS[1:] if (not c.startswith(_BOOL_CAND_PREFIXES)) and (c not in _INT_CAND_COLS)]
 
-            for ic in range(nc):
-                cand_buf["event_idx"].append(eidx)
-                for col in CAND_COLS[1:]:
-                    val = cand_vecs[col][ic]
-                    if col.startswith(_BOOL_CAND_PREFIXES):
-                        cand_buf[col].append(bool(val))
-                    elif col in _INT_CAND_COLS:
-                        cand_buf[col].append(int(val))
+            v_i32 = ROOT.std.vector("string")(i32_cols)
+            v_b = ROOT.std.vector("string")(bool_cols)
+            v_f = ROOT.std.vector("string")(f32_cols)
+            cbuf = ROOT.pilot_io.FlatCandBuffers()
+            try:
+                ROOT.pilot_io.load_cand_vectors(tree, v_i32, v_b, v_f, cbuf)
+            except Exception as exc:
+                raise ValueError(str(exc)) from exc
+
+            cands_np = {"event_idx": np.asarray(cbuf.event_idx, dtype=np.int64).copy()}
+            for j, c_name in enumerate(i32_cols):
+                cands_np[c_name] = np.asarray(cbuf.i32_cols[j], dtype=np.int32).copy()
+            for j, c_name in enumerate(bool_cols):
+                cands_np[c_name] = np.asarray(cbuf.u8_cols[j], dtype=np.uint8).astype(bool)
+            for j, c_name in enumerate(f32_cols):
+                cands_np[c_name] = np.asarray(cbuf.f32_cols[j], dtype=np.float32).copy()
+            cands_np = {col: cands_np[col] for col in CAND_COLS}
+            used_fast_cpp = True
+
+        if not used_fast_cpp:
+            vis_pairs: list[tuple[int, int]] = []
+            if t_lum:
+                for lrow in t_lum:
+                    vis_pairs.append((int(lrow.run), int(lrow.luminosityBlock)))
+
+            ev_buf: dict[str, list[Any]] = {k: [] for k in EVENT_COLS}
+            cand_buf: dict[str, list[Any]] = {k: [] for k in CAND_COLS}
+
+            ev_int_cols = _UINT32_EVENT_COLS | _UINT64_EVENT_COLS | _INT32_EVENT_COLS
+            for eidx, row in enumerate(tree):
+                for py_col, br_name in ev_branch_map.items():
+                    raw_v = getattr(row, br_name)
+                    if py_col in _BOOL_EVENT_COLS:
+                        ev_buf[py_col].append(bool(raw_v))
+                    elif py_col in ev_int_cols:
+                        ev_buf[py_col].append(int(raw_v))
                     else:
-                        cand_buf[col].append(float(val))
-    finally:
-        f.Close()
+                        ev_buf[py_col].append(float(raw_v))
 
-    events_np = {k: np.asarray(v, dtype=event_col_dtype(k)) for k, v in ev_buf.items()}
-    cands_np = {k: np.asarray(v, dtype=cand_col_dtype(k)) for k, v in cand_buf.items()}
-    vis_np = _dedup_run_lumi_pairs(np.array(vis_pairs, dtype=np.uint32)) if vis_pairs else np.zeros((0, 2), dtype=np.uint32)
+                nc = len(row.v0_type)
+                cand_vecs = {}
+                for col in CAND_COLS[1:]:
+                    v_obj = getattr(row, col)
+                    if len(v_obj) != nc:
+                        raise ValueError(
+                            f"Mismatched candidate vector length for branch '{col}' at event {eidx}: "
+                            f"expected {nc}, got {len(v_obj)}"
+                        )
+                    cand_vecs[col] = v_obj
+
+                for ic in range(nc):
+                    cand_buf["event_idx"].append(eidx)
+                    for col in CAND_COLS[1:]:
+                        val = cand_vecs[col][ic]
+                        if col.startswith(_BOOL_CAND_PREFIXES):
+                            cand_buf[col].append(bool(val))
+                        elif col in _INT_CAND_COLS:
+                            cand_buf[col].append(int(val))
+                        else:
+                            cand_buf[col].append(float(val))
+            events_np = {k: np.asarray(v, dtype=event_col_dtype(k)) for k, v in ev_buf.items()}
+            cands_np = {k: np.asarray(v, dtype=cand_col_dtype(k)) for k, v in cand_buf.items()}
+            vis_np = _dedup_run_lumi_pairs(np.array(vis_pairs, dtype=np.uint32)) if vis_pairs else np.zeros((0, 2), dtype=np.uint32)
+    finally:
+        if f and f.IsOpen():
+            f.Close()
+
     return PilotSampleData(
         is_mc=is_mc,
         n_processed_raw=n_proc,

@@ -10,7 +10,7 @@ Standalone bounded-pilot framework for 2024 CMS displaced-pion tracking diagnost
 - `src/` — Core analysis library: ROOT I/O & per-shard audit validation (`preprocess/`), cluster-robust smooth-max IRLS mass fitter (`fitting/`), non-sculpting `Lxy/sigma` + partner-`|dxy|/sigma` Measurements A & B estimators (`unfolding/`), whole-event cluster bootstrap & MC injection/coverage suite (`efficiency_and_validation/`), CMS plotting (`plotting/`), and CSV/JSON exporter (`export/`).
 - `tests/` — Standalone C++ tests (`test_fast_circle_filter.cpp`, `test_jet_and_cov_helpers.cpp`), committed CSV fixture (`fixtures/target_tracks_fixture.csv`), and Python v8 regression suite (`test_pipeline_and_math.py`, 12/12 passing).
 - `.work/tracking/pilot_commands_and_manifest.md` — Reproducible local, `lxplus9`, and CRAB3 execution manifest.
-- `outputs/tracking/` — Line-verified v8 decision memo (`decision_memo_and_dispositions.md`), real `lxplus930` smoke reports (`real_pilot_smoke/`), and synthetic validation tables/plots/benchmarks (`synthetic_validation/`).
+- `outputs/tracking/` — Line-verified v8 decision memo (`decision_memo_and_dispositions.md`), full `56`-job CRAB `Run2024D` + `Summer24 DYto2Mu` results (`real_pilot_crab_v8/`), `3 x 10k` smoke reports (`real_pilot_smoke/`), and synthetic validation tables/plots/benchmarks (`synthetic_validation/`).
 
 ## Quick Start
 
