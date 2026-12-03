@@ -134,6 +134,12 @@ python3 "$PILOT_REPO/scripts/run_2024_pipeline.py" \
 #       2. 261203_054439:lowang_crab_DispTrkPilot24_Run2024D_Muon1 (300 lumis, 20 lumis/job = 15 jobs)
 #       3. 261203_054446:lowang_crab_DispTrkPilot24_Summer24_DY_Incl (25 files, 1 file/job = 25 jobs)
 export X509_USER_PROXY=/afs/cern.ch/user/l/lowang/private/proxy/x509up
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+if [ ! -d /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/CMSSW_15_0_6 ]; then
+  (cd /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8 && SCRAM_ARCH=el9_amd64_gcc12 cmsrel CMSSW_15_0_6)
+fi
+cd /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/CMSSW_15_0_6/src
+cmsenv
 source /cvmfs/cms.cern.ch/common/crab-setup.sh
 for d in /afs/cern.ch/user/l/lowang/private/crab_displaced_trk_v8/crab_tasks/crab_DispTrkPilot24_*; do
   crab status -d "$d"
