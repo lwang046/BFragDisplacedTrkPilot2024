@@ -365,9 +365,12 @@ def audit_probe_momentum_migrations(
     denom_samejet_pf = float(np.sum(sb_w[pass_samejet_pf]))
     raw_peak_gt1 = float(np.sum(w[pass_raw & in_peak]))
     raw_sb_half_gt1 = float(np.sum(0.5 * w[pass_raw & in_sb]))
+    w_rms_raw = float(np.sqrt(np.mean(w[pass_raw] ** 2))) if np.any(pass_raw) else 1.0
+    w_rms_pf = float(np.sqrt(np.mean(w[pass_samejet_pf] ** 2))) if np.any(pass_samejet_pf) else 1.0
+    eff_sig_raw = denom_raw / max(w_rms_raw, 1e-15)
 
-    def safe_frac(num_mask: np.ndarray, den: float) -> float:
-        if den < min_net_signal_for_fractions:
+    def safe_frac(num_mask: np.ndarray, den: float, w_scale: float) -> float:
+        if (den / max(w_scale, 1e-15)) < min_net_signal_for_fractions or den <= 0.0:
             return np.nan
         return max(0.0, float(np.sum(sb_w[num_mask])) / den)
 
@@ -386,18 +389,19 @@ def audit_probe_momentum_migrations(
 
     return {
         "signal_daughters_raw_gt_1p0": denom_raw,
+        "effective_signal_daughters_raw_gt_1p0": eff_sig_raw,
         "raw_peak_daughters_gt_1p0": raw_peak_gt1,
         "raw_sideband_weighted_daughters_gt_1p0": raw_sb_half_gt1,
-        "low_stats_fractions_masked": 1.0 if denom_raw < min_net_signal_for_fractions else 0.0,
-        "frac_raw_gt1_but_trk_le1": safe_frac(pass_raw & (~pass_trk), denom_raw),
-        "frac_raw_le1_but_trk_gt1": safe_frac((~pass_raw) & pass_trk, denom_raw),
-        "frac_raw_gt1_but_refit_le1": safe_frac(pass_raw & (~pass_ref), denom_raw),
-        "frac_raw_le1_but_refit_gt1": safe_frac((~pass_raw) & pass_ref, denom_raw),
-        "frac_raw_gt1_lost_or_nonmember": safe_frac(pass_raw & (~pass_samejet_pf), denom_raw),
-        "frac_passing_samejet_pf_with_puppi_pt_le1": safe_frac(pass_samejet_pf & (~pass_puppi), denom_samejet_pf),
-        "frac_missing_third_track_among_raw_gt1": safe_frac(pass_raw & (probes_0p5["third_status"] == 0), denom_raw),
+        "low_stats_fractions_masked": 1.0 if eff_sig_raw < min_net_signal_for_fractions else 0.0,
+        "frac_raw_gt1_but_trk_le1": safe_frac(pass_raw & (~pass_trk), denom_raw, w_rms_raw),
+        "frac_raw_le1_but_trk_gt1": safe_frac((~pass_raw) & pass_trk, denom_raw, w_rms_raw),
+        "frac_raw_gt1_but_refit_le1": safe_frac(pass_raw & (~pass_ref), denom_raw, w_rms_raw),
+        "frac_raw_le1_but_refit_gt1": safe_frac((~pass_raw) & pass_ref, denom_raw, w_rms_raw),
+        "frac_raw_gt1_lost_or_nonmember": safe_frac(pass_raw & (~pass_samejet_pf), denom_raw, w_rms_raw),
+        "frac_passing_samejet_pf_with_puppi_pt_le1": safe_frac(pass_samejet_pf & (~pass_puppi), denom_samejet_pf, w_rms_pf),
+        "frac_missing_third_track_among_raw_gt1": safe_frac(pass_raw & (probes_0p5["third_status"] == 0), denom_raw, w_rms_raw),
         "frac_third_track_gt_0p4_among_raw_gt1": safe_frac(
-            pass_raw & (probes_0p5["third_status"] == 1) & (probes_0p5["dr_third"] >= 0.40), denom_raw
+            pass_raw & (probes_0p5["third_status"] == 1) & (probes_0p5["dr_third"] >= 0.40), denom_raw, w_rms_raw
         ),
         "pre_arbitration_probe_entries_raw_gt1": float(n_pre_dedup_raw1),
         "distinct_physical_tracks_raw_gt1": float(n_distinct_raw1),

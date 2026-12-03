@@ -127,7 +127,9 @@ def main() -> None:
 
     site = args.storage_site or "VERIFY_WRITABLE_T2_VIA_CRAB_CHECKWRITE"
     repo_root = Path(__file__).resolve().parents[2]
-    pset_path = str(repo_root / "cmssw_ntuplizer/python/run2024_ntuplizer_cfg.py")
+    cmssw_base = os.environ.get("CMSSW_BASE", "").strip()
+    cmssw_pset = Path(cmssw_base) / "src/Analysis/DisplacedTrkEff2024/python/run2024_ntuplizer_cfg.py" if cmssw_base else None
+    pset_path = str(cmssw_pset) if (cmssw_pset and cmssw_pset.exists()) else str(repo_root / "cmssw_ntuplizer/python/run2024_ntuplizer_cfg.py")
     out_dir = repo_root / ".work/tracking/crab_pilot_configs"
     out_dir.mkdir(parents=True, exist_ok=True)
 

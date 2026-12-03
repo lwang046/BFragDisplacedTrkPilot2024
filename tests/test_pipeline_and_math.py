@@ -759,10 +759,20 @@ class TestRefactoredPilotSuiteV7(unittest.TestCase):
         self.assertFalse(bool(m_pr[0]))
         self.assertEqual(len(build_daughter_probes(s_prompt, np.ones(len(s_prompt.events["run"])))["abs_dxy"]), 0)
 
-        # 3. Low-stat guard in audit_probe_momentum_migrations masks fractions (< 25 net signal) as NaN
+        # 3. Low-stat guard in audit_probe_momentum_migrations masks fractions (< 25 net signal) as NaN,
+        #    while global luminosity-weight rescaling (`w * 0.01`) leaves rich-MC fractions & mask invariant!
         mig_low = audit_probe_momentum_migrations(s_one, np.ones(len(s_one.events["run"])))
         self.assertEqual(mig_low["low_stats_fractions_masked"], 1.0)
         self.assertTrue(math.isnan(mig_low["frac_third_track_gt_0p4_among_raw_gt1"]))
+        mig_mc_u = audit_probe_momentum_migrations(self.dy_mc, ws.weights)
+        mig_mc_s = audit_probe_momentum_migrations(self.dy_mc, ws.weights * 0.01)
+        self.assertEqual(mig_mc_u["low_stats_fractions_masked"], 0.0)
+        self.assertEqual(mig_mc_s["low_stats_fractions_masked"], 0.0)
+        self.assertAlmostEqual(
+            mig_mc_u["frac_passing_samejet_pf_with_puppi_pt_le1"],
+            mig_mc_s["frac_passing_samejet_pf_with_puppi_pt_le1"],
+            places=9,
+        )
 
         # 4. Config & CRAB sync checks (RECO for data, PAT for MC, verified CAT PU JSON, FastCircle enabled in CRAB)
         cfg_s = load_yaml_config(REPO_ROOT / "configs/samples_2024.yaml")
